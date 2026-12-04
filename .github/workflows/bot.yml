@@ -30,6 +30,12 @@ jobs:
           FITEASY_SHOP_SLUG: sauna60-room
           FITEASY_SHOP_ID: "230"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Email alerts (Gmail: SMTP_USER = your address, SMTP_PASSWORD = an app password)
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+          # Control panel URL, used for the "Swap to this" buttons in emails
+          PANEL_URL: ${{ vars.PANEL_URL }}
           RUN_SECONDS: "270"
           TZ: Asia/Tokyo
         run: python -m bot.runner

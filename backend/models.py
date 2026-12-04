@@ -1,22 +1,32 @@
-"""Pydantic models shared across the engine, store and API."""
+"""Pydantic models shared by the bot (GitHub Actions) and the control panel."""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
 
 class Preferences(BaseModel):
-    """User-editable booking rules (persisted, changeable from the dashboard)."""
+    """User-editable rules, stored in preferences.json on the default branch.
 
-    enabled: bool = True              # master on/off for the polling loop
-    dry_run: bool = True             # if True: detect + log, but never book/cancel
+    Edited from the control panel; the bot re-reads it every cycle.
+    """
+
+    # Master switch. False = the bot keeps running but does nothing.
+    enabled: bool = True
+
+    # "notify": email me when a better slot opens (never touches my booking).
+    # "auto":   cancel-then-book the better slot automatically (and email me).
+    mode: Literal["notify", "auto"] = "notify"
+
+    # Auto mode only: detect + log, but never book/cancel.
+    dry_run: bool = False
     shop_id: str = "230"
 
-    # Only book slots whose START time is in [earliest_time, latest_time).
+    # Only consider slots whose START time is in [earliest_time, latest_time).
     earliest_time: str = "00:00"      # HH:MM (JST)
-    latest_time: str = "18:00"        # HH:MM (JST) -> "any time before 6pm"
+    latest_time: str = "18:00"        # HH:MM (JST)
 
     # Optional date window (inclusive). None = no bound.
     date_from: Optional[str] = None   # YYYY-MM-DD
@@ -25,26 +35,34 @@ class Preferences(BaseModel):
     # Weekdays allowed: 0=Mon .. 6=Sun.
     allowed_weekdays: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])
 
-    # Only rebook to an earlier slot if it's earlier by at least this many minutes.
+    # A slot is "better" only if it starts at least this much earlier than
+    # the booking you hold.
     min_improvement_minutes: int = 10
 
-    # How many calendar weeks ahead to scan each cycle (earliest acceptable wins).
+    # Ignore slots starting sooner than this (you could not make it in time).
+    min_lead_minutes: int = 60
+
+    # How many calendar weeks ahead to scan each cycle.
     weeks_to_scan: int = 3
 
-    # If True (default), the bot treats your earliest existing reservation as its
-    # baseline and will rebook it earlier. FitEasy allows only ONE active
-    # reservation, so this must be True for the bot to do anything once you hold a
-    # booking. If False, the bot never touches reservations it did not create.
-    manage_existing: bool = True
+    # --- overrides -------------------------------------------------------
+    # "Keep this booking": while the reservation starting at this time
+    # (YYYY-MM-DDTHH:MM) is still held, no alerts and no rebooking. Expires by
+    # itself once that reservation is gone or changed.
+    locked_start: Optional[str] = None
+
+    # Mute alerts (and auto-rebooking) until this JST time (YYYY-MM-DDTHH:MM).
+    snooze_until: Optional[str] = None
+
+    # --- email -------------------------------------------------------------
+    # At most one "better slot" email per cooldown, unless a newly opened slot
+    # beats everything in the previous email (then it goes out immediately).
+    notify_cooldown_minutes: int = 10
+    max_slots_per_email: int = 6
 
     # Poll cadence (seconds) — a random value in [min, max] is used each cycle.
     poll_min_seconds: float = 8.0
     poll_max_seconds: float = 12.0
-
-    # FitEasy permits only one active reservation, so rebooking is always
-    # cancel-then-book (the client restores the original slot if the new booking
-    # fails). "book_then_cancel" is not possible on this site.
-    rebook_strategy: str = "cancel_then_book"
 
 
 class Slot(BaseModel):
@@ -52,15 +70,15 @@ class Slot(BaseModel):
 
     start: datetime                   # naive local (JST) start time
     end: Optional[datetime] = None
-    label: str = ""                   # human label, e.g. "11/18 (火) 10:00"
+    label: str = ""                   # human label, e.g. "11/18 10:00"
     slot_key: str                     # stable identity for dedupe/compare
     available: bool = True
     room: Optional[str] = None
     reservation_id: Optional[str] = None
 
     # How to book it:
-    book_url: Optional[str] = None            # GET/anchor href
-    book_action: Optional[str] = None         # form action URL (fallback)
+    book_url: Optional[str] = None
+    book_action: Optional[str] = None
     book_method: str = "get"
     book_payload: dict = Field(default_factory=dict)
 
@@ -68,23 +86,3 @@ class Slot(BaseModel):
     cancel_action: Optional[str] = None
     cancel_method: str = "get"
     cancel_payload: dict = Field(default_factory=dict)
-
-
-class BookingState(BaseModel):
-    """Live status surfaced to the dashboard."""
-
-    logged_in: bool = False
-    running: bool = False
-    current: Optional[Slot] = None
-    detected: list[Slot] = Field(default_factory=list)
-    reservations: list[Slot] = Field(default_factory=list)
-    last_check: Optional[str] = None
-    next_check: Optional[str] = None
-    last_action: Optional[str] = None
-    last_error: Optional[str] = None
-
-
-class LogEntry(BaseModel):
-    ts: str
-    level: str
-    message: str

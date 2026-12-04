@@ -1,178 +1,112 @@
-# FitEasy Auto-Booker ♨
+# FitEasy Sauna60 watcher ♨
 
-An always-on bot that logs into your FitEasy member account, targets the
-**Narimasu (成増) Sauna60 room (shop 230)**, and books the **earliest slot that
-fits your rules** (default: any start time **before 18:00**). It re-checks the
-calendar continuously and, if an earlier acceptable slot opens up, **rebooks** to
-it automatically. A web dashboard lets you change the rules live.
+Watches the **Narimasu (成増) Sauna60 room** calendar and **emails you when a
+better (earlier) slot opens** than the one you hold. You decide: tap **Swap to
+this** in the email and the control panel does the cancel-then-book for you.
+An opt-in **auto-swap** mode still exists if you want the bot to act by itself.
 
-Lightweight (plain HTTP — FitEasy is a server-rendered Laravel site, no headless
-browser needed).
-
-## Two ways to run it
-
-1. **GitHub-native — 100% free, no credit card, no server (recommended).**
-   The booking engine runs as a **GitHub Actions** cron job; the dashboard is a
-   **GitHub Pages** site. Nothing to host, nothing to pay. See
-   [Free deploy on GitHub](#free-deploy-on-github-actions--pages) below.
-2. **Self-hosted FastAPI app** — one container you can run locally or on any
-   host (Render/Koyeb/Fly/your own box). See [Self-hosted](#self-hosted-fastapi).
-
----
-
-## Free deploy on GitHub (Actions + Pages)
-
-This is already set up in this repo. The pieces:
-
-| Piece | File | What it does |
+| Piece | Where | What it does |
 |---|---|---|
-| Booking engine | `bot/runner.py` | logs in, scans the calendar, books/rebooks |
-| Schedule | `.github/workflows/bot.yml` | runs every 5 min; each run polls ~10s for ~4.5 min |
-| Preferences | `preferences.json` | your rules (edit from the dashboard or on GitHub) |
-| Live status | `bot-state` branch → `state.json` | written by the bot, read by the dashboard |
-| Dashboard | `docs/` → GitHub Pages | view status + edit preferences |
+| Bot | GitHub Actions (`bot/runner.py`, `.github/workflows/bot.yml`) | polls every ~10 s, emails you, or auto-swaps |
+| Control panel | Render (`panel/`, `render.yaml`) | see/override everything from your phone |
+| Rules | `preferences.json` on `main` | written by the panel, re-read by the bot every cycle |
+| Live state | `state.json` on the `bot-state` branch | status, logs, email memory |
 
-**Why it's continuous & free:** public repos get **unlimited** standard Actions
-minutes. A 5-min cron is GitHub's minimum, so each run keeps a login session open
-and polls every ~10s for ~4.5 minutes; `concurrency` lets the next run queue so
-coverage is near-continuous. The bot's own state commits keep the repo active so
-the schedule is never auto-disabled (GitHub disables cron after 60 days idle).
+## Email alerts — no repeats
 
-**Setup (already done here, for reference):**
-```bash
-gh repo create fiteasy-autobooker --public --source=. --push
-gh secret set FITEASY_EMAIL   --body 'you@example.com'
-gh secret set FITEASY_PASSWORD --body 'your-password'
-gh api -X POST repos/<owner>/fiteasy-autobooker/pages \
-   -f 'source[branch]=main' -f 'source[path]=/docs'
-gh workflow run bot.yml
-```
+- Each opened slot is announced **once**. The bot remembers announced slots in
+  `state.json`, so a slot that flickers closed/open, or a new Actions run, never
+  re-sends it. Entries are forgotten after the slot's time passes.
+- Several slots opening together come in **one email** (up to 6 listed).
+- **Cooldown** (default 10 min): at most one email per cooldown, *except* when a
+  newly opened slot beats everything in the last email; that one goes out at once.
+- With **no booking**, you're told about the earliest fitting slot, then only
+  about slots earlier than that one.
+- A failed send is retried (after 2 min) rather than marked as sent.
+- If login breaks (password changed), you get one alert per 12 h.
 
-**Going LIVE:** it ships in **dry-run** (detects + logs, books nothing) because a
-real reservation carries FitEasy's no-show penalty. To arm real booking, set
-`"dry_run": false` in `preferences.json` — either with the **Edit on GitHub**
-button on the dashboard (uses your normal login) or by toggling it in the
-dashboard after pasting a fine-grained GitHub token (Contents: write).
+## Overrides (in the panel)
 
-**Note on cadence:** GitHub cron can be delayed under heavy platform load, so in
-practice checks are "every few minutes, continuous" rather than a hard 10s SLA.
-That's the trade-off for zero-cost, zero-card, always-on hosting.
+- **Keep this one**: locks your current booking. No alerts and no auto-swap for
+  it. It unlocks by itself when that booking changes or passes.
+- **Swap / Book any slot**: tap a better slot, or any time in *All open slots*.
+  It cancels your booking first (FitEasy allows one) and **re-books the old slot
+  if the new one fails**. Tick *Keep this one afterwards* to lock it.
+- **Cancel booking**.
+- **Snooze alerts**: 1 h, 3 h, or until 8:00 tomorrow.
+- **Mode**: *Email me* (default) · *Auto-swap* · *Paused*.
+- **Rules**: time window, days, date range, "at least N min earlier", "not
+  sooner than N min from now" (skips slots you couldn't reach in time), weeks
+  to scan, email cooldown.
+- **Bot**: enable/disable the GitHub workflow, *Run now*, recent runs, email
+  history and the activity log.
 
----
+Email links open the panel at that slot with a confirm button (links are
+never acted on by just opening them, so mail scanners can't book anything).
 
-## How it works
+## Setup
 
-```
-Browser ── dashboard ──▶ FastAPI ──┬─ background loop (every ~10s ± jitter)
-                                    │     1. log in (session cookie + _token)
-                                    │     2. GET /mypage/sauna60-room?select_shop=230
-                                    │     3. parse available slots + current booking
-                                    │     4. pick earliest slot matching your prefs
-                                    │     5. book it — or rebook if it beats current
-                                    └─ SQLite (prefs, current booking, logs)
-```
+### 1. Email (GitHub secrets for the bot)
 
-**Rebook logic:** each cycle it finds the earliest slot that satisfies your rules.
-If you have no booking → it books. If an acceptable slot is earlier than your
-current booking by at least *min improvement* minutes → it rebooks.
-
-**Single-reservation rule (important):** FitEasy allows only **one active
-reservation at a time** ("既に予約されているブースがあるため予約できません"). So
-rebooking is always **cancel-then-book**: the bot cancels your current slot, then
-books the earlier one. If the new booking fails (slot taken in the race), the bot
-immediately re-grabs your original slot so you're never left with nothing. For the
-bot to manage the booking you already hold, `manage_existing` must be **true**
-(now the default). After each book/cancel the bot **re-scans to confirm** the
-result rather than trusting the response page (whose template always contains the
-word "エラー").
-
----
-
-## Self-hosted FastAPI
-
-Run the same engine as one process with a live (real-time) dashboard:
+Use a Gmail **app password** (Google Account → Security → 2-Step Verification →
+App passwords):
 
 ```bash
-cd fiteasy
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-# .env already contains your credentials; edit DASHBOARD_TOKEN before deploying
-uvicorn backend.app:app --reload
+gh secret set SMTP_USER       # your Gmail address
+gh secret set SMTP_PASSWORD   # the 16-char app password
+gh secret set NOTIFY_TO       # optional, defaults to SMTP_USER
 ```
 
-Open http://localhost:8000 , enter your `DASHBOARD_TOKEN`, and you'll see the
-dashboard. It starts in **dry-run** mode: it detects and logs what it *would*
-book without touching your account. Confirm the detected slots look right, then
-press **Go LIVE** to let it book for real.
+Other SMTP providers work too: also set `SMTP_HOST` / `SMTP_PORT` in the workflow.
 
----
+### 2. Control panel on Render
 
-## Configuration
+1. Create a **fine-grained GitHub token** (Settings → Developer settings →
+   Fine-grained tokens), *Only select repositories* → this repo, permissions
+   **Contents: Read and write** and **Actions: Read and write**.
+2. On Render: **New → Blueprint** → pick this repo. It reads `render.yaml` and
+   asks for `PANEL_PASSWORD` (your choice), `GH_TOKEN` (step 1),
+   `FITEASY_EMAIL`, `FITEASY_PASSWORD`.
+3. Tell the bot where the panel lives, so emails get swap buttons:
+   ```bash
+   gh variable set PANEL_URL --body https://<your-service>.onrender.com
+   ```
 
-Secrets & target live in `.env` (see `.env.example`):
+The free Render plan sleeps after ~15 min idle; the first visit then takes
+~30–50 s to wake. Polling runs on GitHub, so the sleep doesn't matter for alerts.
 
-| Variable | Meaning |
-|---|---|
-| `FITEASY_EMAIL` / `FITEASY_PASSWORD` | your FitEasy login (used server-side only) |
-| `FITEASY_SHOP_SLUG` / `FITEASY_SHOP_ID` | `sauna60-room` / `230` (Narimasu) |
-| `DASHBOARD_TOKEN` | password for the dashboard — **set a long random value** |
-| `DEFAULT_LATEST_TIME` | seed for "book before" (default `18:00`) |
-| `DEFAULT_DRY_RUN` | start in dry-run (default `true`) |
+### 3. Bot
 
-Everything else — latest/earliest time, date window, allowed weekdays, min
-improvement, poll cadence, rebook strategy, pause, dry-run — is editable live in
-the dashboard and persisted in SQLite.
+The workflow runs every 5 min (each run polls for ~4.5 min). Turn it on or off
+from the panel, or `gh workflow enable|disable bot.yml`. Public repos get
+unlimited Actions minutes. GitHub's cron can lag under load; *Run now* in
+the panel kicks it immediately.
 
----
+## Local development
 
-## Deploy to a free cloud (get a link)
-
-### Fly.io — recommended (always-on, Tokyo region)
 ```bash
-fly launch --no-deploy --copy-config --name fiteasy-autobooker --region nrt
-fly secrets set FITEASY_EMAIL='you@example.com' \
-                FITEASY_PASSWORD='your-password' \
-                DASHBOARD_TOKEN='a-long-random-string'
-fly deploy
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+.venv/bin/python -m pytest -q tests
+
+# Panel against local files instead of GitHub:
+LOCAL_STATE_DIR=data/local COOKIE_INSECURE=1 PANEL_PASSWORD=dev \
+  .venv/bin/uvicorn panel.app:app --reload --port 8765
+# Bot once against the same files (notify mode never touches your booking):
+LOCAL_STATE_DIR=data/local RUN_SECONDS=20 .venv/bin/python -m bot.runner
 ```
-Your link: `https://fiteasy-autobooker.fly.dev`
 
-### Koyeb — Docker, also stays on
-Create a service from this repo (Dockerfile autodetected), add the same env
-vars, deploy. Link: `https://<name>-<org>.koyeb.app`.
+FitEasy credentials come from `.env` (see `.env.example`).
 
-### Render — works but free tier sleeps
-Use `render.yaml` (Blueprint). The free web service spins down after ~15 min of
-no traffic, which pauses polling. Keep it awake free by pointing
-[UptimeRobot](https://uptimerobot.com) at `https://<app>/healthz` every 5 min, or
-use the paid Starter plan.
+## How booking works
 
-> Any Docker host works — the image is tiny (~150 MB) and uses ~80 MB RAM.
+FitEasy is a server-rendered Laravel site (plain HTTP, no headless browser). It
+allows **one active reservation**, so moving is always **cancel-then-book**;
+if the new booking fails, the client immediately re-grabs the original slot.
+After every book/cancel it re-scans to confirm the result rather than trusting
+the response page.
 
----
+## Notes
 
-## The one part that may need a 2-minute tune
-
-Login and shop-select were mapped from the real site. The **authenticated
-schedule/booking markup** is behind your login, so the slot parser
-(`backend/fiteasy_client.py` → `parse_schedule`) is heuristic. If the dashboard
-shows **0 detected slots** while slots clearly exist:
-
-1. Click **"raw page ↗"** in the Activity log card (dumps the fetched schedule HTML).
-2. Find how a bookable slot is represented (a `<form>` or `<a>` with the time).
-3. Either set `SLOT_FORM_SELECTOR` / `CANCEL_FORM_SELECTOR` (CSS) in your env, or
-   adjust the `RESERVE_WORDS` / `FULL_WORDS` / `BOOKED_WORDS` lists at the top of
-   `fiteasy_client.py`.
-
-Keep **dry-run on** until detected slots look correct — then go live.
-
----
-
-## Safety & notes
-
-- Credentials never reach the browser; they're server-side env vars only.
-- The dashboard is gated by `DASHBOARD_TOKEN` — anyone with the link **and** token
-  can change your bookings, so keep the token private.
-- Polling adds random jitter and backs off on errors to stay gentle on FitEasy.
-- This automates **your own** account for your own convenience. Make sure it's
-  consistent with FitEasy's terms of use.
+- This repo is **public**, so `state.json` (your booking time, email subjects)
+  is publicly readable. Credentials are only in secrets/env vars.
+- `docs/` is the old GitHub Pages dashboard, superseded by the panel.

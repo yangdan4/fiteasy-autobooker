@@ -1,28 +1,29 @@
-# Render blueprint (Docker). NOTE: Render's FREE web service sleeps after ~15 min
-# with no inbound traffic, which pauses the poll loop. To keep it awake for free,
-# point a free uptime pinger (e.g. UptimeRobot) at https://<your-app>/healthz every
-# 5 minutes — or use the Starter paid plan. Fly.io/Koyeb avoid this entirely.
+# Render blueprint for the control panel (the bot itself runs on GitHub Actions).
+# Free plan: the panel sleeps after ~15 min idle and takes ~30-50 s to wake on
+# the next visit. That's fine for a control panel; polling isn't done here.
 services:
   - type: web
-    name: fiteasy-autobooker
-    runtime: docker
+    name: sauna60-panel
+    runtime: python
     plan: free
     region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn panel.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: TZ
+        value: Asia/Tokyo
+      - key: GITHUB_REPOSITORY
+        value: yangdan4/fiteasy-autobooker
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PANEL_PASSWORD        # what you type to log in to the panel
+        sync: false
+      - key: GH_TOKEN              # fine-grained PAT: this repo, Contents + Actions read/write
+        sync: false
       - key: FITEASY_EMAIL
         sync: false
       - key: FITEASY_PASSWORD
         sync: false
-      - key: DASHBOARD_TOKEN
-        sync: false
-      - key: FITEASY_SHOP_SLUG
-        value: sauna60-room
-      - key: FITEASY_SHOP_ID
-        value: "230"
-      - key: TZ
-        value: Asia/Tokyo
-      - key: DEFAULT_LATEST_TIME
-        value: "18:00"
-      - key: DEFAULT_DRY_RUN
-        value: "true"

@@ -1,29 +1,33 @@
-"""Read preferences from / write status to the repo via the GitHub REST API.
+"""Storage for preferences + live state, via the GitHub REST API.
 
-Used by the Actions runner. Preferences live on the default branch
-(preferences.json) so you can edit them from the dashboard or GitHub's web
-editor. Live status is written to a dedicated `bot-state` branch so it never
-pollutes main and the static dashboard can read it from the raw CDN.
+  * preferences.json on the default branch — edited from the control panel,
+    re-read by the bot every cycle.
+  * state.json on the `bot-state` branch — written by the bot (status, logs,
+    email de-dup memory), read by the panel.
 
-Auth: the workflow's GITHUB_TOKEN (passed as env GH_TOKEN). It has contents
-read/write on this repo, which is all we need.
+Auth: GH_TOKEN / GITHUB_TOKEN. In Actions that's the workflow token; on the
+panel host it's a fine-grained PAT (Contents + Actions: read/write, this repo).
+
+For local development set LOCAL_STATE_DIR to use plain files instead.
 """
 from __future__ import annotations
 
 import base64
 import json
 import os
+from pathlib import Path
 from typing import Any, Optional
 
 import httpx
 
 API = "https://api.github.com"
+WORKFLOW_FILE = os.getenv("WORKFLOW_FILE", "bot.yml")
 
 
 class GitHubState:
     def __init__(self) -> None:
-        self.repo = os.environ["GITHUB_REPOSITORY"]            # "owner/name"
-        self.token = os.environ.get("GH_TOKEN") or os.environ["GITHUB_TOKEN"]
+        self.repo = os.environ.get("GITHUB_REPOSITORY", "")       # "owner/name"
+        self.token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
         self.state_branch = os.getenv("STATE_BRANCH", "bot-state")
         self.prefs_path = os.getenv("PREFS_PATH", "preferences.json")
         self.state_path = os.getenv("STATE_PATH", "state.json")
@@ -62,53 +66,123 @@ class GitHubState:
             json={"ref": f"refs/heads/{self.state_branch}", "sha": sha},
         )
 
-    async def read_prefs(self) -> dict[str, Any]:
-        branch = await self.default_branch()
-        r = await self.http.get(
-            f"/repos/{self.repo}/contents/{self.prefs_path}",
-            params={"ref": branch},
-        )
+    async def _get_json(self, path: str, ref: str) -> tuple[dict[str, Any], Optional[str]]:
+        r = await self.http.get(f"/repos/{self.repo}/contents/{path}", params={"ref": ref})
         if r.status_code != 200:
-            return {}
+            return {}, None
+        body = r.json()
         try:
-            return json.loads(base64.b64decode(r.json()["content"]))
+            return json.loads(base64.b64decode(body["content"])), body.get("sha")
         except Exception:  # noqa: BLE001
-            return {}
+            return {}, body.get("sha")
 
+    async def _put_json(self, path: str, branch: str, obj: Any, message: str,
+                        sha: Optional[str]) -> httpx.Response:
+        content = base64.b64encode(
+            json.dumps(obj, ensure_ascii=False, default=str, indent=2).encode() + b"\n"
+        ).decode()
+        payload: dict[str, Any] = {"message": message, "content": content, "branch": branch}
+        if sha:
+            payload["sha"] = sha
+        return await self.http.put(f"/repos/{self.repo}/contents/{path}", json=payload)
+
+    # ---------------------------------------------------------------- prefs
+    async def read_prefs(self) -> dict[str, Any]:
+        data, _ = await self._get_json(self.prefs_path, await self.default_branch())
+        return data
+
+    async def write_prefs(self, prefs: dict[str, Any], message: str) -> None:
+        branch = await self.default_branch()
+        for _ in range(3):
+            _, sha = await self._get_json(self.prefs_path, branch)
+            r = await self._put_json(self.prefs_path, branch, prefs,
+                                     f"{message} [skip ci]", sha)
+            if r.status_code in (200, 201):
+                return
+            if r.status_code not in (409, 422):
+                break
+        r.raise_for_status()
+
+    # ---------------------------------------------------------------- state
     async def read_state(self) -> dict[str, Any]:
-        r = await self.http.get(
-            f"/repos/{self.repo}/contents/{self.state_path}",
-            params={"ref": self.state_branch},
-        )
-        if r.status_code != 200:
-            return {}
-        try:
-            self._state_sha = r.json()["sha"]
-            return json.loads(base64.b64decode(r.json()["content"]))
-        except Exception:  # noqa: BLE001
-            return {}
+        data, sha = await self._get_json(self.state_path, self.state_branch)
+        if sha:
+            self._state_sha = sha
+        return data
 
     async def write_state(self, obj: dict[str, Any]) -> None:
-        content = base64.b64encode(
-            json.dumps(obj, ensure_ascii=False, default=str, indent=2).encode()
-        ).decode()
-        payload: dict[str, Any] = {
-            "message": "state update [skip ci]",
-            "content": content,
-            "branch": self.state_branch,
-        }
-        if self._state_sha:
-            payload["sha"] = self._state_sha
-        r = await self.http.put(
-            f"/repos/{self.repo}/contents/{self.state_path}", json=payload
-        )
-        if r.status_code in (200, 201):
-            self._state_sha = r.json()["content"]["sha"]
-        elif r.status_code == 409 or r.status_code == 422:
+        r = await self._put_json(self.state_path, self.state_branch, obj,
+                                 "state update [skip ci]", self._state_sha)
+        if r.status_code in (409, 422):
             # sha out of date — refetch and retry once
-            await self.read_state()
-            if self._state_sha:
-                payload["sha"] = self._state_sha
-            await self.http.put(
-                f"/repos/{self.repo}/contents/{self.state_path}", json=payload
-            )
+            _, self._state_sha = await self._get_json(self.state_path, self.state_branch)
+            r = await self._put_json(self.state_path, self.state_branch, obj,
+                                     "state update [skip ci]", self._state_sha)
+        r.raise_for_status()
+        self._state_sha = r.json()["content"]["sha"]
+
+    # ------------------------------------------------------------- workflow
+    async def workflow_info(self) -> dict[str, Any]:
+        w = await self.http.get(f"/repos/{self.repo}/actions/workflows/{WORKFLOW_FILE}")
+        runs = await self.http.get(
+            f"/repos/{self.repo}/actions/workflows/{WORKFLOW_FILE}/runs",
+            params={"per_page": 5},
+        )
+        info: dict[str, Any] = {"state": None, "runs": []}
+        if w.status_code == 200:
+            info["state"] = w.json().get("state")
+        if runs.status_code == 200:
+            info["runs"] = [
+                {k: r.get(k) for k in ("status", "conclusion", "event", "created_at",
+                                       "updated_at", "html_url")}
+                for r in runs.json().get("workflow_runs", [])
+            ]
+        return info
+
+    async def set_workflow_enabled(self, enabled: bool) -> None:
+        verb = "enable" if enabled else "disable"
+        r = await self.http.put(
+            f"/repos/{self.repo}/actions/workflows/{WORKFLOW_FILE}/{verb}")
+        r.raise_for_status()
+
+    async def dispatch_workflow(self) -> None:
+        r = await self.http.post(
+            f"/repos/{self.repo}/actions/workflows/{WORKFLOW_FILE}/dispatches",
+            json={"ref": await self.default_branch()},
+        )
+        r.raise_for_status()
+
+
+class LocalState:
+    """File-backed stand-in for GitHubState (local development / tests)."""
+
+    def __init__(self, root: str) -> None:
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.workflow_state = "active"
+
+    def _read(self, name: str) -> dict[str, Any]:
+        p = self.root / name
+        return json.loads(p.read_text()) if p.exists() else {}
+
+    def _write(self, name: str, obj: Any) -> None:
+        (self.root / name).write_text(
+            json.dumps(obj, ensure_ascii=False, default=str, indent=2))
+
+    async def close(self) -> None: ...
+    async def ensure_state_branch(self) -> None: ...
+    async def read_prefs(self) -> dict[str, Any]: return self._read("preferences.json")
+    async def write_prefs(self, prefs: dict[str, Any], message: str) -> None:
+        self._write("preferences.json", prefs)
+    async def read_state(self) -> dict[str, Any]: return self._read("state.json")
+    async def write_state(self, obj: dict[str, Any]) -> None: self._write("state.json", obj)
+    async def workflow_info(self) -> dict[str, Any]:
+        return {"state": self.workflow_state, "runs": []}
+    async def set_workflow_enabled(self, enabled: bool) -> None:
+        self.workflow_state = "active" if enabled else "disabled_manually"
+    async def dispatch_workflow(self) -> None: ...
+
+
+def make_store():
+    local = os.getenv("LOCAL_STATE_DIR")
+    return LocalState(local) if local else GitHubState()

@@ -1,12 +1,14 @@
 """GitHub Actions entrypoint.
 
-Runs one ~RUN_SECONDS session: logs in once, then loops (polling every
-~10s, jittered) checking the Narimasu sauna60 calendar and booking/rebooking
-per the preferences stored in preferences.json. Status + logs are written to
-the bot-state branch for the dashboard. Credentials come from Actions secrets.
+Runs one ~RUN_SECONDS session: logs in once, then polls the Narimasu sauna60
+calendar every ~10s. Depending on preferences.json it either
 
-The 5-min cron fires a fresh session each time, so polling is continuous while
-staying within free public-repo Actions limits.
+  * mode "notify" (default): emails you when a better slot opens — each slot
+    is announced once (memory kept in state.json on the bot-state branch), or
+  * mode "auto": cancel-then-books the better slot itself and emails you.
+
+Overrides from the control panel are honoured every cycle: pause, "keep this
+booking" lock, and snooze. Status + logs go to the bot-state branch.
 """
 from __future__ import annotations
 
@@ -14,204 +16,185 @@ import asyncio
 import os
 import random
 import time
-from datetime import datetime, time as dtime
+from datetime import datetime
+from typing import Optional
 
 from backend.fiteasy_client import FitEasyClient, now_jst
+from backend.logic import (better_slots, current_reservation, is_locked, pretty,
+                           snoozed_until)
 from backend.models import Preferences, Slot
-from bot.github_state import GitHubState
+from backend.notify import Notifier
+from bot.github_state import make_store
 
 RUN_SECONDS = int(os.getenv("RUN_SECONDS", "270"))
-
-
-def parse_hhmm(value: str, fallback: dtime) -> dtime:
-    try:
-        h, m = value.split(":")
-        return dtime(int(h), int(m))
-    except Exception:  # noqa: BLE001
-        return fallback
-
-
-def slot_ok(slot: Slot, prefs: Preferences, now: datetime) -> bool:
-    if slot.start <= now:
-        return False
-    earliest = parse_hhmm(prefs.earliest_time, dtime(0, 0))
-    latest = parse_hhmm(prefs.latest_time, dtime(18, 0))
-    if not (earliest <= slot.start.time() < latest):
-        return False
-    if slot.start.weekday() not in prefs.allowed_weekdays:
-        return False
-    d = slot.start.date()
-    if prefs.date_from:
-        try:
-            if d < datetime.strptime(prefs.date_from, "%Y-%m-%d").date():
-                return False
-        except ValueError:
-            pass
-    if prefs.date_to:
-        try:
-            if d > datetime.strptime(prefs.date_to, "%Y-%m-%d").date():
-                return False
-        except ValueError:
-            pass
-    return True
+STATE_WRITE_EVERY = 45.0
 
 
 class Runner:
     def __init__(self) -> None:
         self.logs: list[dict] = []
         self.client = FitEasyClient(log=self.log)
-        self.gh = GitHubState()
-        self.state: dict = {}
-        self.managed: Slot | None = None
+        self.store = make_store()
+        self.notifier: Optional[Notifier] = None
         self.last_action = ""
-        self.last_error = None
+        self.last_error: Optional[str] = None
+        self.login_failures = 0
+        self.run_started = now_jst()
+        self.view: dict = {"slots": [], "reservations": [], "current": None, "candidates": []}
 
     def log(self, level: str, message: str) -> None:
-        ts = datetime.utcnow().isoformat()
+        ts = now_jst().isoformat(timespec="seconds")
         self.logs.append({"ts": ts, "level": level, "message": message})
         self.logs = self.logs[-200:]
         if level == "error":
             self.last_error = message
         print(f"[{level}] {message}", flush=True)
 
-    async def build_and_write_state(self, prefs: Preferences, slots, reservations) -> None:
-        self.state = {
+    def _dump(self, s: Optional[Slot]) -> Optional[dict]:
+        return s.model_dump(mode="json") if s else None
+
+    async def write_state(self, prefs: Preferences) -> None:
+        now = now_jst()
+        current = self.view["current"]
+        snooze = snoozed_until(prefs, now)
+        state = {
             "logged_in": self.client.logged_in,
             "running": True,
-            "updated_at": now_jst().isoformat(),
-            "current": self.managed.model_dump(mode="json") if self.managed else None,
-            "detected": [s.model_dump(mode="json") for s in slots[:40]],
-            "reservations": [r.model_dump(mode="json") for r in reservations],
-            "last_check": now_jst().isoformat(),
+            "updated_at": now.isoformat(timespec="seconds"),
+            "run_started_at": self.run_started.isoformat(timespec="seconds"),
+            "run_seconds": RUN_SECONDS,
+            "current": self._dump(current),
+            "reservations": [self._dump(r) for r in self.view["reservations"]],
+            "detected": [self._dump(s) for s in self.view["slots"][:60]],
+            "candidates": [self._dump(s) for s in self.view["candidates"][:20]],
+            "locked": is_locked(prefs, current),
+            "snoozed_until": snooze.isoformat(timespec="minutes") if snooze else None,
+            "last_check": self.view.get("checked_at"),
             "last_action": self.last_action,
             "last_error": self.last_error,
             "preferences": prefs.model_dump(mode="json"),
+            "notify": self.notifier.to_dict() if self.notifier else {},
             "logs": self.logs[-120:],
         }
-        if self.managed:
-            # remember managed booking between runs
-            self.state["managed"] = self.managed.model_dump(mode="json")
         try:
-            await self.gh.write_state(self.state)
+            await self.store.write_state(state)
+            if self.notifier:
+                self.notifier.dirty = False
         except Exception as exc:  # noqa: BLE001
             print(f"[warn] state write failed: {exc}", flush=True)
 
-    async def cycle(self, prefs: Preferences) -> tuple[list, list]:
-        await self.client.ensure_login()
+    # ------------------------------------------------------------------ cycle
+    async def cycle(self, prefs: Preferences) -> None:
+        assert self.notifier is not None
+        now = now_jst()
+        if not await self.client.ensure_login():
+            self.login_failures += 1
+            self.last_action = "Login failed"
+            if self.login_failures >= 3:
+                await self.notifier.send_alert(
+                    "login", now, "Sauna60 bot: cannot log in to FitEasy",
+                    "The bot failed to log in 3 times in a row. Check the "
+                    "FITEASY_EMAIL / FITEASY_PASSWORD secrets.")
+            return
+        self.login_failures = 0
+
         slots, reservations = await self.client.scan(prefs.weeks_to_scan)
         now = now_jst()
+        current = current_reservation(reservations, now)
+        candidates = better_slots(slots, current, prefs, now)
+        self.view = {"slots": slots, "reservations": reservations, "current": current,
+                     "candidates": candidates, "checked_at": now.isoformat(timespec="seconds")}
+        have = pretty(current.start) if current else "nothing"
 
-        # sync managed booking
-        if self.managed is not None and self.managed.reservation_id:
-            match = next(
-                (r for r in reservations if r.reservation_id == self.managed.reservation_id),
-                None,
-            )
-            self.managed = match  # None if it disappeared
-        elif self.managed is not None:
-            match = next((r for r in reservations if r.start == self.managed.start), None)
-            if match is not None:
-                self.managed = match
-        current = self.managed
-        if current is None and prefs.manage_existing:
-            accept_res = [r for r in reservations if slot_ok(r, prefs, now)]
-            if accept_res:
-                current = min(accept_res, key=lambda s: s.start)
+        if is_locked(prefs, current):
+            self.last_action = f"Keeping {have} (locked) — {len(candidates)} better open"
+            return
+        snooze = snoozed_until(prefs, now)
+        if snooze:
+            self.last_action = f"Snoozed until {pretty(snooze)} — {len(candidates)} better open"
+            return
+        if not candidates:
+            self.last_action = f"Holding {have}; nothing better ({len(slots)} open)"
+            return
 
-        acceptable = [s for s in slots if slot_ok(s, prefs, now)]
-        best = acceptable[0] if acceptable else None
+        if prefs.mode == "notify":
+            new = self.notifier.pick_new(candidates, current, prefs, now)
+            if new:
+                await self.notifier.send_better(new, candidates, current, prefs, now)
+            self.last_action = (f"Holding {have}; {len(candidates)} better open, "
+                                f"best {pretty(candidates[0].start)}")
+        else:
+            await self._auto(current, candidates[0], prefs, now)
 
-        if best is None:
-            self.last_action = (
-                f"No acceptable slot (scanned {len(slots)} open, "
-                f"{len(reservations)} reservation(s))"
-            )
-            return slots, reservations
-
+    async def _auto(self, current: Optional[Slot], best: Slot, prefs: Preferences,
+                    now: datetime) -> None:
+        assert self.notifier is not None
+        if prefs.dry_run:
+            verb = f"rebook {pretty(current.start)} → " if current else "book "
+            self.last_action = f"[DRY RUN] would {verb}{pretty(best.start)}"
+            self.log("info", self.last_action)
+            return
         if current is None:
-            await self._book(best, prefs, "initial")
-        else:
-            improvement = (current.start - best.start).total_seconds() / 60.0
-            if best.start < current.start and improvement >= prefs.min_improvement_minutes:
-                await self._rebook(current, best, prefs)
-            else:
-                self.last_action = f"Holding {current.label}; best open {best.label}"
-        return slots, reservations
-
-    async def _book(self, slot: Slot, prefs: Preferences, reason: str) -> None:
-        if prefs.dry_run:
-            self.last_action = f"[DRY RUN] would book {slot.label} ({reason})"
-            self.log("info", self.last_action)
+            ok = await self.client.book(best)
+            self.last_action = f"{'Booked' if ok else 'Booking failed:'} {pretty(best.start)}"
+            if ok:
+                await self.notifier.send_event(
+                    now, f"Sauna60: booked {pretty(best.start)}",
+                    f"Auto mode booked {pretty(best.start)} for you.")
             return
-        if await self.client.book(slot):
-            self.managed = slot
-            self.last_action = f"Booked {slot.label} ({reason})"
-        else:
-            self.last_action = f"Booking {slot.label} failed"
-
-    async def _rebook(self, current: Slot, best: Slot, prefs: Preferences) -> None:
-        msg = f"{current.label} -> {best.label}"
-        if prefs.dry_run:
-            self.last_action = f"[DRY RUN] would rebook {msg}"
-            self.log("info", self.last_action)
-            return
-        # FitEasy allows only one active reservation, so rebooking is always
-        # cancel-then-book (with restore-on-failure). book_then_cancel is not
-        # possible on this site; the client handles the single-booth constraint.
+        msg = f"{pretty(current.start)} → {pretty(best.start)}"
         improved, managed = await self.client.rebook(current, best)
-        self.managed = managed
         if improved:
             self.last_action = f"Rebooked {msg}"
-        elif managed is current or (managed and managed.start == current.start):
-            self.last_action = f"Rebook aborted, kept {current.label} ({msg})"
+            await self.notifier.send_event(
+                now, f"Sauna60: moved to {pretty(best.start)}",
+                f"Auto mode moved your booking {msg}.")
+        elif managed is not None:
+            self.last_action = f"Rebook failed, kept {pretty(managed.start)} ({msg})"
         else:
-            self.last_action = f"Rebook failed, no active reservation ({msg})"
+            self.last_action = f"Rebook failed, NO active reservation ({msg})"
+            await self.notifier.send_event(
+                now, "Sauna60: rebook failed — you have no booking",
+                f"Tried {msg}: cancelled the old slot but could not book the new one "
+                "or restore the old one. Book manually from the panel.")
+
+    # -------------------------------------------------------------------- run
+    async def read_prefs(self) -> Preferences:
+        try:
+            return Preferences.model_validate(await self.store.read_prefs())
+        except Exception as exc:  # noqa: BLE001
+            self.log("error", f"Bad preferences.json, using defaults: {exc}")
+            return Preferences()
 
     async def run(self) -> None:
-        await self.gh.ensure_state_branch()
-        prev = await self.gh.read_state()
-        if prev.get("managed"):
-            try:
-                self.managed = Slot.model_validate(prev["managed"])
-            except Exception:  # noqa: BLE001
-                self.managed = None
+        await self.store.ensure_state_branch()
+        prev = await self.store.read_state()
+        self.notifier = Notifier(prev.get("notify"), log=self.log)
 
         start = time.time()
         last_write = 0.0
+        prefs = Preferences()
         while time.time() - start < RUN_SECONDS:
-            try:
-                prefs = Preferences.model_validate(await self.gh.read_prefs())
-            except Exception as exc:  # noqa: BLE001
-                prefs = Preferences()
-                self.log("error", f"Bad preferences.json, using defaults: {exc}")
-
-            slots: list = []
-            reservations: list = []
+            prefs = await self.read_prefs()
             if prefs.enabled:
                 try:
-                    slots, reservations = await self.cycle(prefs)
+                    await self.cycle(prefs)
                 except Exception as exc:  # noqa: BLE001
                     self.log("error", f"Cycle error: {exc}")
             else:
-                self.last_action = "Paused (enabled = false)"
+                self.last_action = "Paused"
 
-            if time.time() - last_write > 45:
-                await self.build_and_write_state(prefs, slots, reservations)
+            if self.notifier.dirty or time.time() - last_write > STATE_WRITE_EVERY:
+                await self.write_state(prefs)
                 last_write = time.time()
 
-            delay = random.uniform(
-                max(2.0, prefs.poll_min_seconds), max(2.5, prefs.poll_max_seconds)
-            )
+            delay = random.uniform(max(2.0, prefs.poll_min_seconds),
+                                   max(2.5, prefs.poll_max_seconds))
             await asyncio.sleep(delay)
 
-        # final state flush
-        try:
-            prefs = Preferences.model_validate(await self.gh.read_prefs())
-        except Exception:  # noqa: BLE001
-            prefs = Preferences()
-        await self.build_and_write_state(prefs, slots, reservations)
+        await self.write_state(prefs)
         await self.client.close()
-        await self.gh.close()
+        await self.store.close()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "mode": "notify",
   "dry_run": false,
   "shop_id": "230",
   "earliest_time": "00:00",
@@ -8,9 +9,12 @@
   "date_to": null,
   "allowed_weekdays": [0, 1, 2, 3, 4, 5, 6],
   "min_improvement_minutes": 10,
+  "min_lead_minutes": 60,
   "weeks_to_scan": 3,
-  "manage_existing": true,
+  "locked_start": null,
+  "snooze_until": null,
+  "notify_cooldown_minutes": 10,
+  "max_slots_per_email": 6,
   "poll_min_seconds": 8.0,
-  "poll_max_seconds": 12.0,
-  "rebook_strategy": "cancel_then_book"
+  "poll_max_seconds": 12.0
 }
