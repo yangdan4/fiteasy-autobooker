@@ -7,7 +7,7 @@ from typing import Optional
 
 from .models import Preferences, Slot
 
-WEEKDAYS_JA = "月火水木金土日"
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 def parse_hhmm(value: Optional[str], fallback: dtime) -> dtime:
@@ -33,8 +33,8 @@ def minute_key(dt: datetime) -> str:
 
 
 def pretty(dt: datetime) -> str:
-    """'12/5(金) 10:00'"""
-    return f"{dt.month}/{dt.day}({WEEKDAYS_JA[dt.weekday()]}) {dt:%H:%M}"
+    """'Sat 12/5 10:00'"""
+    return f"{WEEKDAYS[dt.weekday()]} {dt.month}/{dt.day} {dt:%H:%M}"
 
 
 def slot_ok(slot: Slot, prefs: Preferences, now: datetime) -> bool:

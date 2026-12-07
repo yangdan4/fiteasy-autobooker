@@ -3,134 +3,153 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
-<title>Sauna60 · Control</title>
-<link rel="stylesheet" href="/static/styles.css">
+<meta name="theme-color" content="#f6f7f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1211" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sauna60</title>
+<link rel="stylesheet" href="/static/styles.css?v={{v}}">
 </head>
 <body>
-<div id="login" class="login hidden">
-  <form id="loginForm" class="card login-card">
-    <h1>Sauna60 control</h1>
-    <p class="muted">成増 · enter your panel password</p>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
-    <button class="btn primary" type="submit">Log in</button>
-    <p id="loginErr" class="err"></p>
-  </form>
-</div>
 
-<main id="app" class="hidden">
-  <header class="top">
-    <div>
-      <h1>Sauna60 <span class="muted">成増</span></h1>
-      <div id="chips" class="chips"></div>
-    </div>
-    <button id="refresh" class="btn ghost small" title="Reload">↻</button>
-  </header>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">Sauna60 <span>成増</span></div>
+    <button id="freshBtn" class="fresh" type="button" aria-label="Check FitEasy now">
+      <span id="freshText">Loading…</span>
+      <svg class="spin-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#booking" data-tab="booking"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg><span>Booking</span></a>
+    <a href="#calendar" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+    <a href="#alerts" data-tab="alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span>Alerts</span></a>
+    <a href="#activity" data-tab="activity"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Activity</span><i id="healthDot" class="dot"></i></a>
+  </nav>
+</header>
 
-  <div id="banners"></div>
+<main id="main">
+  <div id="healthBanner"></div>
 
-  <section class="card">
-    <div class="card-head"><h2>Your booking</h2><span id="curSource" class="muted small"></span></div>
-    <div id="current" class="current"></div>
-    <div class="row gap">
-      <button id="lockBtn" class="btn"></button>
-      <button id="cancelBtn" class="btn danger-ghost">Cancel booking</button>
-    </div>
+  <!-- ============================== BOOKING -->
+  <section class="tab" id="tab-booking">
+    <div class="hero card" id="hero"></div>
+    <h3 class="section-title" id="listTitle">Earlier times</h3>
+    <div class="card list" id="earlierList"></div>
+    <p class="hint" id="rulesLine"></p>
+    <button class="card row-link" id="alertsSummary" type="button"></button>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>Better slots</h2>
-      <button id="scanBtn" class="btn small">Scan now</button>
+  <!-- ============================== CALENDAR -->
+  <section class="tab" id="tab-calendar">
+    <div class="cal-bar">
+      <button class="icon-btn" id="weekPrev" type="button" aria-label="Previous week">‹</button>
+      <div class="cal-title" id="weekTitle"></div>
+      <button class="icon-btn" id="weekNext" type="button" aria-label="Next week">›</button>
     </div>
-    <p id="scanInfo" class="muted small"></p>
-    <ul id="better" class="slots"></ul>
+    <div class="cal-legend">
+      <span><i class="lg mine"></i>Yours</span>
+      <span><i class="lg earlier"></i>Earlier</span>
+      <span><i class="lg open"></i>Open</span>
+      <span><i class="lg outside"></i>Outside rules</span>
+      <label class="switch small"><input type="checkbox" id="onlyFit"><i></i>Only fitting</label>
+    </div>
+    <div class="card cal-card"><div class="cal" id="cal"></div></div>
+    <p class="hint" id="calHint"></p>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2>All open slots</h2>
-      <label class="toggle small"><input type="checkbox" id="onlyOk" checked> matching my rules</label>
+  <!-- ============================== ALERTS -->
+  <section class="tab" id="tab-alerts">
+    <h3 class="section-title">When an earlier time opens</h3>
+    <div class="options" id="modeOptions">
+      <button type="button" class="option" data-mode="notify">
+        <b>Email me</b><span>One email per new time, with a Swap button. Your booking is never changed for you.</span>
+      </button>
+      <button type="button" class="option" data-mode="auto">
+        <b>Swap automatically</b><span>The bot cancels and rebooks the earlier time by itself, then emails you.</span>
+      </button>
+      <button type="button" class="option" data-mode="off">
+        <b>Pause</b><span>Stop checking and emailing.</span>
+      </button>
     </div>
-    <div id="allSlots" class="days"></div>
-  </section>
 
-  <section class="card">
-    <h2>When something better opens</h2>
-    <div class="seg" id="modeSeg">
-      <button data-mode="notify">Email me</button>
-      <button data-mode="auto">Auto-swap</button>
-      <button data-mode="off">Paused</button>
-    </div>
-    <p id="modeHelp" class="muted small"></p>
-    <div class="sub">
-      <div class="label">Snooze alerts</div>
-      <div class="row wrap gap" id="snoozeRow">
-        <button class="btn small" data-hours="1">1 h</button>
-        <button class="btn small" data-hours="3">3 h</button>
-        <button class="btn small" data-tomorrow="1">Until 8:00</button>
-        <button class="btn small ghost" data-off="1">Off</button>
+    <h3 class="section-title">Snooze</h3>
+    <div class="card pad">
+      <p id="snoozeText" class="snooze-text"></p>
+      <div class="chips" id="snoozeChips">
+        <button type="button" class="chip-btn" data-hours="1">1 hour</button>
+        <button type="button" class="chip-btn" data-hours="3">3 hours</button>
+        <button type="button" class="chip-btn" data-tomorrow="1">Until 8:00</button>
+        <button type="button" class="chip-btn ghost" data-off="1" id="snoozeOff">Turn off</button>
       </div>
-      <p id="snoozeInfo" class="muted small"></p>
     </div>
-  </section>
 
-  <section class="card">
-    <h2>Rules</h2>
-    <form id="rules" class="rules">
-      <label>Earliest start<input type="time" name="earliest_time"></label>
-      <label>Start before<input type="time" name="latest_time"></label>
-      <label>From date<input type="date" name="date_from"></label>
-      <label>To date<input type="date" name="date_to"></label>
-      <div class="full">
-        <div class="label">Days</div>
-        <div id="weekdays" class="weekdays"></div>
+    <h3 class="section-title">What counts as a better time</h3>
+    <form class="card form" id="rules" autocomplete="off">
+      <div class="field">
+        <label>Start time between</label>
+        <div class="pair"><select name="earliest_time" id="f-from"></select><span>and</span><select name="latest_time" id="f-to"></select></div>
       </div>
-      <label>At least earlier by (min)<input type="number" name="min_improvement_minutes" min="0" step="5"></label>
-      <label>Not sooner than (min from now)<input type="number" name="min_lead_minutes" min="0" step="15"></label>
-      <label>Weeks to scan<input type="number" name="weeks_to_scan" min="1" max="8"></label>
-      <label>Email cooldown (min)<input type="number" name="notify_cooldown_minutes" min="0" step="5"></label>
-      <label class="toggle full" id="dryRunRow"><input type="checkbox" name="dry_run"> Auto-swap dry run (log only)</label>
-      <div class="full row gap"><button class="btn primary" type="submit">Save rules</button><span id="rulesMsg" class="muted small"></span></div>
+      <div class="field">
+        <label>Days <button type="button" class="link-btn" data-alldays="1">Every day</button></label>
+        <div class="days" id="days"></div>
+      </div>
+      <div class="field">
+        <label>Dates <small>(optional)</small> <button type="button" class="link-btn" data-cleardates="1">Clear</button></label>
+        <div class="pair"><input type="date" name="date_from"><span>to</span><input type="date" name="date_to"></div>
+      </div>
+      <div class="field inline">
+        <label for="f-imp">Must be at least</label>
+        <div class="unit"><input id="f-imp" type="number" name="min_improvement_minutes" min="0" step="10" inputmode="numeric"><span>min earlier</span></div>
+      </div>
+      <div class="field inline">
+        <label for="f-lead">Ignore times starting in under</label>
+        <div class="unit"><input id="f-lead" type="number" name="min_lead_minutes" min="0" step="15" inputmode="numeric"><span>min</span></div>
+      </div>
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <div class="field inline">
+          <label for="f-weeks">Weeks to scan</label>
+          <div class="unit"><input id="f-weeks" type="number" name="weeks_to_scan" min="1" max="8" inputmode="numeric"><span>weeks</span></div>
+        </div>
+        <div class="field inline">
+          <label for="f-cool">At most one email every</label>
+          <div class="unit"><input id="f-cool" type="number" name="notify_cooldown_minutes" min="0" step="5" inputmode="numeric"><span>min</span></div>
+        </div>
+        <label class="switch"><input type="checkbox" name="dry_run"><i></i>Auto-swap dry run (log only, never books)</label>
+      </details>
     </form>
   </section>
 
-  <section class="card">
-    <div class="card-head"><h2>Bot</h2><span id="botSeen" class="muted small"></span></div>
-    <p id="botAction" class="small"></p>
-    <div class="row wrap gap">
-      <button id="wfToggle" class="btn"></button>
-      <button id="runNow" class="btn ghost">Run now</button>
-    </div>
-    <ul id="runs" class="runs small"></ul>
+  <!-- ============================== ACTIVITY -->
+  <section class="tab" id="tab-activity">
+    <div class="card pad" id="botCard"></div>
+    <h3 class="section-title">Emails sent</h3>
+    <div class="card list" id="emailList"></div>
+    <h3 class="section-title">Log</h3>
+    <div class="card pad"><ul class="log" id="log"></ul></div>
+    <p class="footer-links"><a href="/api/debug/last-html" target="_blank" rel="noopener">Last FitEasy page ↗</a> · <a href="#" id="logout">Log out</a></p>
   </section>
-
-  <section class="card">
-    <h2>Emails sent</h2>
-    <ul id="emails" class="list small"></ul>
-  </section>
-
-  <details class="card">
-    <summary><h2>Activity log</h2></summary>
-    <ul id="logs" class="log"></ul>
-    <p class="small"><a href="/api/debug/last-html" target="_blank">last fetched page ↗</a> ·
-      <a href="#" id="logout">log out</a></p>
-  </details>
 </main>
 
-<dialog id="confirm">
-  <form method="dialog" class="dlg">
-    <h3 id="cTitle"></h3>
-    <p id="cBody" class="muted"></p>
-    <label class="toggle" id="cKeepRow"><input type="checkbox" id="cKeep"> Keep this one afterwards (stop alerts)</label>
-    <div class="row gap end">
-      <button value="cancel" class="btn ghost">Back</button>
-      <button value="ok" id="cOk" class="btn primary">Confirm</button>
-    </div>
-  </form>
-</dialog>
+<div class="savebar" id="savebar" hidden>
+  <span>Unsaved changes</span>
+  <button type="button" class="btn ghost" id="discardBtn">Discard</button>
+  <button type="button" class="btn primary" id="saveBtn">Save</button>
+</div>
 
-<div id="toast" class="toast"></div>
-<script src="/static/app.js"></script>
+<dialog class="sheet" id="sheet"><div class="sheet-body" id="sheetBody"></div></dialog>
+
+<div class="login" id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <div class="brand big">Sauna60 <span>成増</span></div>
+    <p id="loginMsg">Log in to continue</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Panel password" required>
+    <button class="btn primary block" type="submit">Log in</button>
+    <p class="err" id="loginErr"></p>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js?v={{v}}"></script>
 </body>
 </html>

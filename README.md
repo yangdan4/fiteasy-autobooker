@@ -9,7 +9,7 @@ An opt-in **auto-swap** mode still exists if you want the bot to act by itself.
 |---|---|---|
 | Bot | GitHub Actions (`bot/runner.py`, `.github/workflows/bot.yml`) | polls every ~10 s, emails you, or auto-swaps |
 | Control panel | Render (`panel/`, `render.yaml`) | see/override everything from your phone |
-| Rules | `preferences.json` on `main` | written by the panel, re-read by the bot every cycle |
+| Rules | `preferences.json` on the `bot-state` branch | written by the panel, re-read by the bot every cycle (kept off `main`, so a settings change never redeploys the panel) |
 | Live state | `state.json` on the `bot-state` branch | status, logs, email memory |
 
 ## Email alerts — no repeats
@@ -25,21 +25,25 @@ An opt-in **auto-swap** mode still exists if you want the bot to act by itself.
 - A failed send is retried (after 2 min) rather than marked as sent.
 - If login breaks (password changed), you get one alert per 12 h.
 
-## Overrides (in the panel)
+## The panel
 
-- **Keep this one**: locks your current booking. No alerts and no auto-swap for
-  it. It unlocks by itself when that booking changes or passes.
-- **Swap / Book any slot**: tap a better slot, or any time in *All open slots*.
-  It cancels your booking first (FitEasy allows one) and **re-books the old slot
-  if the new one fails**. Tick *Keep this one afterwards* to lock it.
-- **Cancel booking**.
-- **Snooze alerts**: 1 h, 3 h, or until 8:00 tomorrow.
-- **Mode**: *Email me* (default) · *Auto-swap* · *Paused*.
-- **Rules**: time window, days, date range, "at least N min earlier", "not
-  sooner than N min from now" (skips slots you couldn't reach in time), weeks
-  to scan, email cooldown.
-- **Bot**: enable/disable the GitHub workflow, *Run now*, recent runs, email
-  history and the activity log.
+Four tabs (bottom bar on a phone, top on a computer):
+
+- **Booking**: your booking, a **Keep this time** switch (no alerts or swaps
+  for it; it clears itself when the booking changes), earlier times with
+  one-tap **Swap**, and a plain-English summary of your rules.
+- **Calendar**: week grid like FitEasy's. Yours ✓, earlier ↑, open, and
+  dashed = open but outside your rules. Tap any time to book or swap. Swapping
+  cancels first (FitEasy allows one) and **re-books the old slot if the new one
+  fails**. Picking a time yourself (later or outside your rules) offers to keep
+  it, so alerts don't nag you about it.
+- **Alerts**: Email me / Swap automatically / Pause, snooze, and the rules.
+- **Activity**: whether the bot is actually running (and why not), emails
+  sent, and the log.
+
+The header shows how fresh the data is. When it's older than 2 minutes, the
+panel checks FitEasy itself. If your login expires mid-action, you log in on
+top of the page and the action carries on.
 
 Email links open the panel at that slot with a confirm button (links are
 never acted on by just opening them, so mail scanners can't book anything).
@@ -62,8 +66,9 @@ stores everything in GitHub and Render and starts a bot run:
 ./scripts/reset-panel-password.sh --generate  # random one, copied to clipboard
 ```
 
-It updates Render and your local `.env` and redeploys the panel (~2 min). By
-default it also logs out every device by rotating `SESSION_SECRET`.
+It updates Render and your local `.env` and redeploys the panel (~2 min). It
+asks whether to log out other devices (default: no). Logins last 180 days and
+renew while you use the panel; re-running the setup script keeps you logged in.
 
 The manual equivalent is below.
 

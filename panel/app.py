@@ -1,11 +1,14 @@
 """Control panel (deployed on Render).
 
-A small password-protected FastAPI app that lets you override the bot:
-see your booking + better slots, swap/book/cancel instantly (it talks to
-FitEasy directly with its own session), lock the booking you want to keep,
-snooze alerts, switch notify/auto mode, edit rules, and pause/resume the
-GitHub Actions bot. Preferences are written to preferences.json in the repo,
-which the bot re-reads every ~10s.
+Password-protected FastAPI app for overriding the bot: see your booking and
+open slots, swap/book/cancel instantly (it talks to FitEasy directly with its
+own session), keep a booking, snooze alerts, switch mode, edit rules, and
+check on / restart the GitHub Actions bot.
+
+Freshness: the panel never shows old data as if it were current. Every view
+says where it came from — the bot's last check or the panel's own live scan,
+whichever is newer — and how old it is. The browser asks for a live scan
+whenever the newest data is more than a couple of minutes old.
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ import os
 import secrets
 import time
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
@@ -25,7 +28,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse  # noqa: E402
+from fastapi.responses import JSONResponse, PlainTextResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from backend.fiteasy_client import FitEasyClient, now_jst  # noqa: E402
@@ -38,11 +41,15 @@ STATIC = Path(__file__).resolve().parent / "static"
 PASSWORD = os.getenv("PANEL_PASSWORD", "")
 SESSION_SECRET = (os.getenv("SESSION_SECRET") or secrets.token_hex(32)).encode()
 COOKIE = "fe_session"
-SESSION_DAYS = 90
+SESSION_DAYS = 180
 SECURE_COOKIE = os.getenv("COOKIE_INSECURE", "") != "1"
+BOT_FRESH = timedelta(minutes=8)      # bot heartbeat newer than this = healthy
+STUCK_AFTER = timedelta(minutes=5)    # a run queued this long = GitHub not starting it
 
 store = make_store()
 logs: list[dict] = []
+# Last live scan done by the panel itself.
+cache: dict[str, Any] = {"checked_at": None, "slots": [], "reservations": []}
 
 
 def log(level: str, message: str) -> None:
@@ -60,13 +67,15 @@ fe_lock = asyncio.Lock()   # one FitEasy operation at a time
 async def lifespan(_: FastAPI):
     if not PASSWORD:
         print("[warn] PANEL_PASSWORD is not set — the panel will refuse logins", flush=True)
+    if not os.getenv("SESSION_SECRET"):
+        print("[warn] SESSION_SECRET is not set — logins won't survive a restart", flush=True)
     yield
     await client.close()
     await store.close()
 
 
 app = FastAPI(title="Sauna60 control panel", lifespan=lifespan, docs_url=None,
-              redoc_url=None)
+              redoc_url=None, openapi_url=None)
 
 
 # ------------------------------------------------------------------ auth
@@ -83,12 +92,17 @@ def valid_session(value: Optional[str]) -> bool:
     if not value or "." not in value:
         return False
     exp, sig = value.split(".", 1)
-    return hmac.compare_digest(sig, _sign(exp)) and exp.isdigit() and int(exp) > time.time()
+    return exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(sig, _sign(exp))
 
 
 def require_auth(request: Request) -> None:
     if not valid_session(request.cookies.get(COOKIE)):
         raise HTTPException(401, "Not logged in")
+
+
+def _set_session(resp: Response) -> None:
+    resp.set_cookie(COOKIE, make_session(), max_age=SESSION_DAYS * 86400, httponly=True,
+                    secure=SECURE_COOKIE, samesite="lax")
 
 
 @app.post("/api/login")
@@ -99,8 +113,7 @@ async def login(request: Request) -> Response:
         await asyncio.sleep(1.0)
         raise HTTPException(401, "Wrong password")
     resp = JSONResponse({"ok": True})
-    resp.set_cookie(COOKIE, make_session(), max_age=SESSION_DAYS * 86400, httponly=True,
-                    secure=SECURE_COOKIE, samesite="lax")
+    _set_session(resp)
     return resp
 
 
@@ -108,6 +121,16 @@ async def login(request: Request) -> Response:
 async def logout() -> Response:
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(COOKIE)
+    return resp
+
+
+@app.middleware("http")
+async def sliding_session(request: Request, call_next):
+    """Renew the cookie on use, so an active device never expires."""
+    resp = await call_next(request)
+    if (request.url.path.startswith("/api/") and request.url.path != "/api/logout"
+            and resp.status_code < 400 and valid_session(request.cookies.get(COOKIE))):
+        _set_session(resp)
     return resp
 
 
@@ -124,25 +147,76 @@ async def save_prefs(prefs: Preferences, message: str) -> None:
     log("info", message)
 
 
-def slot_view(s: Slot, prefs: Preferences, current: Optional[Slot], now) -> dict:
-    cands = {c.slot_key for c in better_slots([s], current, prefs, now)}
+def _dt(value: Optional[str]) -> Optional[datetime]:
+    try:
+        return datetime.fromisoformat(str(value)[:19]) if value else None
+    except ValueError:
+        return None
+
+
+def build_view(slots: list[Slot], reservations: list[Slot], prefs: Preferences,
+               checked_at: Optional[str], source: str) -> dict[str, Any]:
+    now = now_jst()
+    current = current_reservation(reservations, now)
+    better = {s.slot_key for s in better_slots(slots, current, prefs, now)}
     return {
-        "start": minute_key(s.start), "label": pretty(s.start), "room": s.room,
-        "ok": slot_ok(s, prefs, now), "better": s.slot_key in cands,
+        "source": source,
+        "checked_at": checked_at,
+        "current": ({"start": minute_key(current.start), "label": pretty(current.start),
+                     "room": current.room} if current else None),
+        "locked": is_locked(prefs, current),
+        "slots": [
+            {"start": minute_key(s.start), "fits": slot_ok(s, prefs, now),
+             "earlier": s.slot_key in better}
+            for s in sorted(slots, key=lambda s: s.start) if s.start > now
+        ],
     }
 
 
-def res_view(r: Optional[Slot]) -> Optional[dict]:
-    if r is None:
-        return None
-    return {"start": minute_key(r.start), "label": pretty(r.start), "room": r.room,
-            "reservation_id": r.reservation_id}
+def freshest_view(state: dict, prefs: Preferences) -> dict[str, Any]:
+    bot_at, panel_at = _dt(state.get("last_check")), _dt(cache["checked_at"])
+    if panel_at and (bot_at is None or panel_at >= bot_at):
+        return build_view(cache["slots"], cache["reservations"], prefs,
+                          cache["checked_at"], "panel")
+    slots = [Slot.model_validate(s) for s in state.get("detected") or []]
+    res = [Slot.model_validate(s) for s in state.get("reservations") or []]
+    return build_view(slots, res, prefs, state.get("last_check"), "bot")
 
 
-async def live_scan(prefs: Preferences, weeks: Optional[int] = None):
+async def live_scan(prefs: Preferences) -> None:
+    """Scan FitEasy now and remember the result. Caller holds fe_lock."""
     if not await client.ensure_login():
         raise HTTPException(502, "Could not log in to FitEasy")
-    return await client.scan(weeks or prefs.weeks_to_scan)
+    slots, reservations = await client.scan(max(prefs.weeks_to_scan, 3))
+    cache.update(checked_at=now_jst().isoformat(timespec="seconds"),
+                 slots=slots, reservations=reservations)
+
+
+def bot_health(state: dict, prefs: Preferences, wf: dict) -> dict[str, Any]:
+    now = now_jst()
+    seen = _dt(state.get("updated_at"))
+    runs = wf.get("runs") or []
+    queued = [r for r in runs if r.get("status") in ("queued", "waiting", "pending")]
+    stuck = any(
+        (datetime.utcnow() - datetime.fromisoformat(r["created_at"].rstrip("Z"))) > STUCK_AFTER
+        for r in queued if r.get("created_at"))
+    running = any(r.get("status") == "in_progress" for r in runs)
+    fresh = bool(seen and now - seen < BOT_FRESH)
+    if not prefs.enabled:
+        status, text = "paused", "Paused: not checking, no emails"
+    elif wf.get("state") and wf.get("state") != "active":
+        status, text = "off", "The GitHub workflow is disabled"
+    elif fresh:
+        status, text = "ok", "Watching FitEasy"
+    elif stuck:
+        status, text = "stuck", ("GitHub isn't starting the bot's runs. Check that Actions "
+                                 "is enabled in the repo settings")
+    elif running or queued:
+        status, text = "starting", "A bot run is starting"
+    else:
+        status, text = "stale", "The bot hasn't reported recently"
+    return {"status": status, "text": text, "last_seen": state.get("updated_at"),
+            "running": running}
 
 
 # ------------------------------------------------------------------ api
@@ -151,28 +225,22 @@ async def status() -> dict[str, Any]:
     prefs, state, wf = await asyncio.gather(load_prefs(), store.read_state(),
                                             store.workflow_info())
     now = now_jst()
-    current = Slot.model_validate(state["current"]) if state.get("current") else None
-    detected = [Slot.model_validate(s) for s in state.get("detected") or []]
+    snooze = snoozed_until(prefs, now)
     return {
         "now": now.isoformat(timespec="seconds"),
         "preferences": prefs.model_dump(mode="json"),
-        "workflow": wf,
+        "view": freshest_view(state, prefs),
+        "snoozed_until": snooze.isoformat(timespec="minutes") if snooze else None,
+        "health": bot_health(state, prefs, wf),
         "bot": {
-            "updated_at": state.get("updated_at"),
             "last_check": state.get("last_check"),
             "last_action": state.get("last_action"),
             "last_error": state.get("last_error"),
-            "logged_in": state.get("logged_in"),
-            "logs": (state.get("logs") or [])[-60:],
+            "logs": (state.get("logs") or [])[-80:],
         },
-        "current": res_view(current),
-        "locked": is_locked(prefs, current),
-        "snoozed_until": (s.isoformat(timespec="minutes")
-                          if (s := snoozed_until(prefs, now)) else None),
-        "slots": [slot_view(s, prefs, current, now) for s in detected if s.start > now],
+        "workflow": wf,
         "notify": {k: v for k, v in (state.get("notify") or {}).items() if k != "notified"},
-        "panel_logs": logs[-30:],
-        "source": "bot",
+        "panel_logs": logs[-40:],
     }
 
 
@@ -180,56 +248,51 @@ async def status() -> dict[str, Any]:
 async def scan_now() -> dict[str, Any]:
     prefs = await load_prefs()
     async with fe_lock:
-        slots, reservations = await live_scan(prefs)
-    now = now_jst()
-    current = current_reservation(reservations, now)
-    return {
-        "checked_at": now.isoformat(timespec="seconds"),
-        "current": res_view(current),
-        "locked": is_locked(prefs, current),
-        "slots": [slot_view(s, prefs, current, now) for s in slots if s.start > now],
-        "source": "live",
-    }
+        await live_scan(prefs)
+    return {"view": freshest_view({}, prefs)}
 
 
 @app.post("/api/book", dependencies=[Depends(require_auth)])
 async def book(request: Request) -> dict[str, Any]:
-    """Book the slot starting at `start` — cancelling your current booking first
+    """Book the slot starting at `start`, cancelling your current booking first
     (FitEasy allows only one). Restores the old one if the new booking fails."""
     body = await request.json()
     start = str(body.get("start", ""))[:16]
     keep = bool(body.get("keep"))
     prefs = await load_prefs()
     async with fe_lock:
-        weeks = max(prefs.weeks_to_scan, 3)
-        slots, reservations = await live_scan(prefs, weeks)
+        await live_scan(prefs)
         now = now_jst()
-        current = current_reservation(reservations, now)
+        current = current_reservation(cache["reservations"], now)
         if current and minute_key(current.start) == start:
-            return {"ok": True, "message": f"You already have {pretty(current.start)}",
-                    "current": res_view(current)}
-        target = next((s for s in slots if minute_key(s.start) == start), None)
-        if target is None:
-            raise HTTPException(409, "That slot is no longer available")
-        if current is None:
-            ok = await client.book(target)
-            managed = target if ok else None
-            msg = f"Booked {pretty(target.start)}" if ok else "Booking failed"
+            ok, msg = True, f"You already have {pretty(current.start)}"
         else:
-            ok, managed = await client.rebook(current, target)
-            if ok:
-                msg = f"Moved {pretty(current.start)} → {pretty(target.start)}"
-            elif managed is not None:
-                msg = f"Could not get {pretty(target.start)}; still holding {pretty(managed.start)}"
+            target = next((s for s in cache["slots"] if minute_key(s.start) == start), None)
+            if target is None:
+                return {"ok": False, "message": f"{start[5:].replace('T', ' ')} was just "
+                        "taken by someone else", "view": freshest_view({}, prefs)}
+            if current is None:
+                ok = await client.book(target)
+                msg = f"Booked {pretty(target.start)}" if ok else "Booking failed"
             else:
-                msg = (f"Cancelled {pretty(current.start)} but could not book "
-                       f"{pretty(target.start)} or restore it — book manually!")
+                ok, managed = await client.rebook(current, target)
+                if ok:
+                    msg = f"Moved {pretty(current.start)} → {pretty(target.start)}"
+                elif managed is not None:
+                    msg = f"Couldn't get {pretty(target.start)}. You still have {pretty(managed.start)}"
+                else:
+                    msg = (f"Cancelled {pretty(current.start)} but couldn't book "
+                           f"{pretty(target.start)} or restore it. Book a slot manually!")
+        await live_scan(prefs)
     log("info" if ok else "error", f"Panel: {msg}")
+    prefs = await load_prefs()   # re-read: it may have changed during the swap
     if ok and keep:
-        prefs = await load_prefs()
         prefs.locked_start = start
-        await save_prefs(prefs, f"lock {start} (booked from panel)")
-    return {"ok": ok, "message": msg, "current": res_view(managed)}
+        await save_prefs(prefs, f"keep {start} (booked from panel)")
+    elif ok and prefs.locked_start and prefs.locked_start[:16] != start:
+        prefs.locked_start = None   # the kept booking is gone
+        await save_prefs(prefs, "clear keep (booking changed)")
+    return {"ok": ok, "message": msg, "view": freshest_view({}, prefs)}
 
 
 @app.post("/api/cancel", dependencies=[Depends(require_auth)])
@@ -238,14 +301,16 @@ async def cancel(request: Request) -> dict[str, Any]:
     start = str(body.get("start", ""))[:16]
     prefs = await load_prefs()
     async with fe_lock:
-        _, reservations = await live_scan(prefs, max(prefs.weeks_to_scan, 3))
-        target = next((r for r in reservations if minute_key(r.start) == start), None)
+        await live_scan(prefs)
+        target = next((r for r in cache["reservations"] if minute_key(r.start) == start), None)
         if target is None:
-            raise HTTPException(404, "Reservation not found")
+            return {"ok": False, "message": "That booking no longer exists",
+                    "view": freshest_view({}, prefs)}
         ok = await client.cancel(target)
-    msg = f"Cancelled {pretty(target.start)}" if ok else "Cancel failed"
+        await live_scan(prefs)
+    msg = f"Cancelled {pretty(target.start)}" if ok else "Cancel failed. Check FitEasy"
     log("info" if ok else "error", f"Panel: {msg}")
-    return {"ok": ok, "message": msg}
+    return {"ok": ok, "message": msg, "view": freshest_view({}, prefs)}
 
 
 EDITABLE = set(Preferences.model_fields) - {"shop_id"}
@@ -257,12 +322,16 @@ async def patch_prefs(request: Request) -> dict[str, Any]:
     unknown = set(body) - EDITABLE
     if unknown:
         raise HTTPException(400, f"Unknown fields: {', '.join(sorted(unknown))}")
-    merged = {**(await load_prefs()).model_dump(), **body}
+    before = (await load_prefs()).model_dump()
     try:
-        prefs = Preferences.model_validate(merged)
+        prefs = Preferences.model_validate({**before, **body})
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(400, str(exc)) from exc
-    await save_prefs(prefs, "prefs: " + ", ".join(f"{k}={body[k]}" for k in sorted(body)))
+    after = prefs.model_dump()
+    changed = [k for k in sorted(body) if before.get(k) != after.get(k)]
+    if not changed:
+        return {"ok": True, "preferences": prefs.model_dump(mode="json")}
+    await save_prefs(prefs, "Settings: " + ", ".join(f"{k} → {after[k]}" for k in changed))
     return {"ok": True, "preferences": prefs.model_dump(mode="json")}
 
 
@@ -271,12 +340,11 @@ async def snooze(request: Request) -> dict[str, Any]:
     body = await request.json()
     prefs = await load_prefs()
     if body.get("hours"):
-        until = now_jst() + timedelta(hours=float(body["hours"]))
-        prefs.snooze_until = minute_key(until)
+        prefs.snooze_until = minute_key(now_jst() + timedelta(hours=float(body["hours"])))
     else:
         prefs.snooze_until = str(body["until"])[:16] if body.get("until") else None
     await save_prefs(prefs, f"snooze until {prefs.snooze_until or 'off'}")
-    return {"ok": True, "snooze_until": prefs.snooze_until}
+    return {"ok": True, "preferences": prefs.model_dump(mode="json")}
 
 
 @app.post("/api/workflow", dependencies=[Depends(require_auth)])
@@ -299,14 +367,18 @@ async def last_html() -> str:
 
 
 # ------------------------------------------------------------------ pages
-@app.get("/healthz", response_class=PlainTextResponse)
+@app.api_route("/healthz", methods=["GET", "HEAD"], response_class=PlainTextResponse)
 async def healthz() -> str:
     return "ok"
 
 
-@app.get("/")
-async def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+ASSET_VERSION = (os.getenv("RENDER_GIT_COMMIT") or str(int(time.time())))[:10]
+
+
+@app.api_route("/", methods=["GET", "HEAD"])
+async def index() -> Response:
+    html = (STATIC / "index.html").read_text().replace("{{v}}", ASSET_VERSION)
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

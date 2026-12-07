@@ -62,7 +62,8 @@ echo "  ✓ GitHub secrets set"
 
 RENDER_KEY="$(render_key)"
 put_env PANEL_PASSWORD "$PANEL_PASSWORD"
-put_env SESSION_SECRET "$SESSION_SECRET"
+# Keep an existing session key so re-running setup doesn't log you out.
+env_has SESSION_SECRET || put_env SESSION_SECRET "$SESSION_SECRET"
 put_env GH_TOKEN "$GH_TOKEN"
 put_env FITEASY_EMAIL "$FITEASY_EMAIL"
 put_env FITEASY_PASSWORD "$FITEASY_PASSWORD"

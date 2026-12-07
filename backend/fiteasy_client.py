@@ -40,6 +40,10 @@ UA = (
 )
 
 
+class NoCalendar(RuntimeError):
+    """The schedule page came back without a calendar table."""
+
+
 def now_jst() -> datetime:
     return datetime.now(JST).replace(tzinfo=None)
 
@@ -107,17 +111,30 @@ class FitEasyClient:
 
     # -------------------------------------------------------------- schedule
     async def fetch_week(self, week: int) -> str:
+        """Fetch one calendar week. Raises NoCalendar if no calendar is served.
+
+        The first schedule request of every login session is redirected to a
+        cancellation-policy page (/terms?next_url=...) with no calendar; once
+        it has been shown, the same request returns the calendar. Never treat
+        a page without a calendar as "no slots".
+        """
         url = (
             f"{config.BASE_URL}/mypage/{config.SHOP_SLUG}"
             f"?select_shop={config.SHOP_ID}&select_week={week}"
         )
-        r = await self.http.get(url)
-        if self._is_login_page(r.text):
-            self.logged_in = False
-            if await self.login():
-                r = await self.http.get(url)
-        self.last_html = r.text
-        return r.text
+        r = None
+        for _ in range(3):
+            r = await self.http.get(url)
+            self.last_html = r.text
+            if self._is_login_page(r.text):
+                self.logged_in = False
+                if not await self.login():
+                    break
+                continue
+            if "p-calendar__table" in r.text:
+                return r.text
+            # policy interstitial (or a transient page): fetching again works
+        raise NoCalendar(f"week {week}: no calendar on {r.url.path if r else url}")
 
     async def scan(self, weeks: int) -> tuple[list[Slot], list[Slot]]:
         """Scan `weeks` weeks, returning (available_slots_sorted, my_reservations)."""
@@ -128,7 +145,10 @@ class FitEasyClient:
             try:
                 html = await self.fetch_week(w)
             except Exception as exc:  # noqa: BLE001
-                self.log("error", f"Fetch week {w} failed: {exc}")
+                if w == 0:
+                    # Without the current week every decision would be wrong.
+                    raise
+                self.log("warn", f"Fetch week {w} failed: {exc}")
                 break
             slots, res = self.parse_calendar(html)
             for s in slots:

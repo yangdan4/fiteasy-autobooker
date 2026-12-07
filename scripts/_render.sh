@@ -19,6 +19,14 @@ put_env() {
     || { echo "  ✗ Render rejected $key (try: render login)"; return 1; }
 }
 
+# env_has KEY: does the Render service already have this env var?
+env_has() {
+  local rk="${RENDER_KEY:-$(render_key)}"
+  curl -sf -H @<(printf 'Authorization: Bearer %s' "$rk") \
+    "https://api.render.com/v1/services/$SERVICE_ID/env-vars?limit=100" |
+    "$PY" -c 'import json,sys; k=sys.argv[1]; sys.exit(0 if any(e["envVar"]["key"]==k for e in json.load(sys.stdin)) else 1)' "$1"
+}
+
 # set_dotenv KEY VALUE: replace/append KEY in the local, git-ignored .env
 set_dotenv() {
   touch .env

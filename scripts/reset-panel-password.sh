@@ -2,7 +2,7 @@
 # Reset the control panel password (e.g. you forgot it, or it leaked).
 #   ./scripts/reset-panel-password.sh            # prompts for a new password
 #   ./scripts/reset-panel-password.sh --generate # makes a random one
-# Also logs out every device by default (rotates SESSION_SECRET).
+# Asks whether to log out other devices (default: no).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/_render.sh
@@ -22,14 +22,14 @@ if [ -z "$NEW" ]; then
   GENERATED=1
 fi
 
-read -r -p "Log out all devices too? [Y/n] " LOGOUT
+read -r -p "Also log out every device that's logged in now? [y/N] " LOGOUT
 RENDER_KEY="$(render_key)"
 put_env PANEL_PASSWORD "$NEW"
 set_dotenv PANEL_PASSWORD "$NEW"
 echo "  ✓ Password updated (saved in .env as PANEL_PASSWORD)"
-if [[ ! "$LOGOUT" =~ ^[Nn] ]]; then
+if [[ "$LOGOUT" =~ ^[Yy] ]]; then
   put_env SESSION_SECRET "$(openssl rand -hex 32)"
-  echo "  ✓ All devices will be logged out"
+  echo "  ✓ All devices will be logged out after the redeploy"
 fi
 redeploy
 if [ "$GENERATED" = 1 ]; then

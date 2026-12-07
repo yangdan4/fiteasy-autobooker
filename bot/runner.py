@@ -65,7 +65,7 @@ class Runner:
             "run_seconds": RUN_SECONDS,
             "current": self._dump(current),
             "reservations": [self._dump(r) for r in self.view["reservations"]],
-            "detected": [self._dump(s) for s in self.view["slots"][:60]],
+            "detected": [self._dump(s) for s in self.view["slots"]],
             "candidates": [self._dump(s) for s in self.view["candidates"][:20]],
             "locked": is_locked(prefs, current),
             "snoozed_until": snooze.isoformat(timespec="minutes") if snooze else None,
