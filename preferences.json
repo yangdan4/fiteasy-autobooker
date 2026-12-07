@@ -5,9 +5,11 @@
   "shop_id": "230",
   "earliest_time": "00:00",
   "latest_time": "18:00",
-  "date_from": null,
-  "date_to": null,
-  "allowed_weekdays": [0, 1, 2, 3, 4, 5, 6],
+  "date_from": "2026-12-07",
+  "date_to": "2026-12-11",
+  "allowed_weekdays": [
+    2
+  ],
   "min_improvement_minutes": 10,
   "min_lead_minutes": 60,
   "weeks_to_scan": 3,
