@@ -5,10 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SERVICE_ID="${RENDER_SERVICE_ID:-srv-dcb762jrjlhs73c99920}"
-PANEL_URL="https://sauna60-panel.onrender.com"
+. scripts/_render.sh
 REPO="yangdan4/fiteasy-autobooker"
-PY=".venv/bin/python"; [ -x "$PY" ] || PY=python3
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 envval() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | sed -E 's/^["'\'']//; s/["'\'']$//'; }
@@ -52,8 +50,7 @@ if [ -z "$PANEL_PASSWORD" ]; then
   PANEL_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
   echo "  Generated: $PANEL_PASSWORD   (also saved to .env as PANEL_PASSWORD)"
 fi
-grep -q '^PANEL_PASSWORD=' .env && sed -i '' '/^PANEL_PASSWORD=/d' .env
-echo "PANEL_PASSWORD=$PANEL_PASSWORD" >> .env
+set_dotenv PANEL_PASSWORD "$PANEL_PASSWORD"
 SESSION_SECRET="$(openssl rand -hex 32)"
 
 # ---------------------------------------------------------------- store
@@ -63,22 +60,14 @@ printf '%s' "$SMTP_PASSWORD" | gh secret set SMTP_PASSWORD --repo "$REPO"
 gh variable set PANEL_URL --repo "$REPO" --body "$PANEL_URL" >/dev/null
 echo "  ✓ GitHub secrets set"
 
-render whoami >/dev/null  # refreshes the CLI's API key if needed
-RENDER_KEY="$(awk '/^api:/{a=1} a && /^ *key:/{print $2; exit}' ~/.render/cli.yaml)"
-put_env() {  # key, value (value sent on stdin, never on the command line)
-  printf '%s' "$2" | "$PY" -c 'import json,sys; print(json.dumps({"value": sys.stdin.read()}))' |
-    curl -sf -X PUT "https://api.render.com/v1/services/$SERVICE_ID/env-vars/$1" \
-      -H @<(printf 'Authorization: Bearer %s' "$RENDER_KEY") \
-      -H 'Content-Type: application/json' --data @- >/dev/null \
-    || { echo "  ✗ Render rejected $1 (try: render login)"; exit 1; }
-}
+RENDER_KEY="$(render_key)"
 put_env PANEL_PASSWORD "$PANEL_PASSWORD"
 put_env SESSION_SECRET "$SESSION_SECRET"
 put_env GH_TOKEN "$GH_TOKEN"
 put_env FITEASY_EMAIL "$FITEASY_EMAIL"
 put_env FITEASY_PASSWORD "$FITEASY_PASSWORD"
 echo "  ✓ Render env vars set"
-render deploys create "$SERVICE_ID" --confirm -o text >/dev/null && echo "  ✓ Render redeploying (~2 min)"
+redeploy
 gh workflow enable bot.yml --repo "$REPO" 2>/dev/null || true
 gh workflow run bot.yml --repo "$REPO" && echo "  ✓ Bot run started"
 

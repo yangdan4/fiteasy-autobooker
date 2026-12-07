@@ -55,6 +55,16 @@ stores everything in GitHub and Render and starts a bot run:
 ./scripts/setup-secrets.sh
 ```
 
+**Forgot or leaked the panel password?**
+
+```bash
+./scripts/reset-panel-password.sh             # type a new one
+./scripts/reset-panel-password.sh --generate  # random one, copied to clipboard
+```
+
+It updates Render and your local `.env` and redeploys the panel (~2 min). By
+default it also logs out every device by rotating `SESSION_SECRET`.
+
 The manual equivalent is below.
 
 ### 1. Email (GitHub secrets for the bot)
