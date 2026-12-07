@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-07T18:04:10",
+  "updated_at": "2026-12-07T18:05:07",
   "run_started_at": "2026-12-07T18:02:03",
   "run_seconds": 270,
   "current": {
@@ -1019,7 +1019,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-07T18:04:10",
+  "last_check": "2026-12-07T18:05:07",
   "last_action": "Holding 12/11(金) 14:00; nothing better (94 open)",
   "last_error": null,
   "preferences": {
