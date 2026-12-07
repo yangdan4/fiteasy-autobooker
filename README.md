@@ -46,6 +46,17 @@ never acted on by just opening them, so mail scanners can't book anything).
 
 ## Setup
 
+The panel is deployed at **https://sauna60-panel.onrender.com** (Render
+service `srv-dcb762jrjlhs73c99920`). Secrets are set by one script you run
+yourself. It prompts for them with hidden input, sends a test email, then
+stores everything in GitHub and Render and starts a bot run:
+
+```bash
+./scripts/setup-secrets.sh
+```
+
+The manual equivalent is below.
+
 ### 1. Email (GitHub secrets for the bot)
 
 Use a Gmail **app password** (Google Account → Security → 2-Step Verification →
