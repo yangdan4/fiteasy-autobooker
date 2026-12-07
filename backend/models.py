@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 
 class Preferences(BaseModel):
-    """User-editable rules, stored in preferences.json on the default branch.
+    """User-editable rules, stored in preferences.json on the bot-state branch.
 
     Edited from the control panel; the bot re-reads it every cycle.
     """

@@ -1,9 +1,8 @@
 """Storage for preferences + live state, via the GitHub REST API.
 
   * preferences.json on the `bot-state` branch — edited from the control
-    panel, re-read by the bot every cycle. (Falls back to the copy on the
-    default branch the first time.) Kept off `main` so changing a setting
-    never triggers a redeploy of the panel.
+    panel, re-read by the bot every cycle. Kept off `main` so changing a
+    setting never triggers a redeploy of the panel.
   * state.json on the `bot-state` branch — written by the bot (status, logs,
     email de-dup memory), read by the panel.
 
@@ -90,10 +89,8 @@ class GitHubState:
 
     # ---------------------------------------------------------------- prefs
     async def read_prefs(self) -> dict[str, Any]:
-        data, sha = await self._get_json(self.prefs_path, self.state_branch)
-        if sha is None:  # not migrated yet: seed from the default branch
-            data, _ = await self._get_json(self.prefs_path, await self.default_branch())
-        return data
+        data, _ = await self._get_json(self.prefs_path, self.state_branch)
+        return data   # missing file -> {} -> Preferences() defaults
 
     async def write_prefs(self, prefs: dict[str, Any], message: str) -> None:
         branch = self.state_branch
