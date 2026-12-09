@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T03:07:39",
+  "updated_at": "2026-12-10T03:12:56",
   "run_started_at": "2026-12-10T02:53:42",
   "run_seconds": 3000,
   "current": {
@@ -1547,9 +1547,9 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T03:07:39",
+  "last_check": "2026-12-10T03:12:56",
   "last_action": "Holding Thu 12/10 12:00; nothing better (94 open)",
-  "last_error": null,
+  "last_error": "Bad preferences.json, using defaults: ",
   "preferences": {
     "enabled": true,
     "mode": "notify",
@@ -1557,10 +1557,16 @@
     "shop_id": "230",
     "earliest_time": "00:00",
     "latest_time": "18:00",
-    "date_from": "2026-12-07",
-    "date_to": "2026-12-11",
+    "date_from": null,
+    "date_to": null,
     "allowed_weekdays": [
-      4
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
     ],
     "min_improvement_minutes": 10,
     "min_lead_minutes": 60,
@@ -1638,6 +1644,36 @@
       "ts": "2026-12-10T02:53:45",
       "level": "info",
       "message": "Logged in to FitEasy"
+    },
+    {
+      "ts": "2026-12-10T03:08:20",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:09:03",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:10:17",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:10:57",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:12:11",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:12:54",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
     }
   ]
 }
