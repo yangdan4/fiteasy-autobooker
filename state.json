@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-09T12:15:54",
+  "updated_at": "2026-12-09T12:16:49",
   "run_started_at": "2026-12-09T11:46:09",
   "run_seconds": 3000,
   "current": {
@@ -40,22 +40,6 @@
   ],
   "detected": [
     {
-      "start": "2026-12-09T16:00:00",
-      "end": null,
-      "label": "12/9 16:00",
-      "slot_key": "2026-12-09T16:00:00",
-      "available": true,
-      "room": null,
-      "reservation_id": null,
-      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F09&shop_id=230&start_time=16%3A00&deadline=2026-12-09+17%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
-      "book_action": null,
-      "book_method": "get",
-      "book_payload": {},
-      "cancel_action": null,
-      "cancel_method": "get",
-      "cancel_payload": {}
-    },
-    {
       "start": "2026-12-10T14:00:00",
       "end": null,
       "label": "12/10 14:00",
@@ -64,6 +48,22 @@
       "room": null,
       "reservation_id": null,
       "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F10&shop_id=230&start_time=14%3A00&deadline=2026-12-10+15%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-10T16:00:00",
+      "end": null,
+      "label": "12/10 16:00",
+      "slot_key": "2026-12-10T16:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F10&shop_id=230&start_time=16%3A00&deadline=2026-12-10+17%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
       "book_action": null,
       "book_method": "get",
       "book_payload": {},
@@ -1643,7 +1643,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-09T12:15:54",
+  "last_check": "2026-12-09T12:16:49",
   "last_action": "Holding Wed 12/9 12:00; nothing better (100 open)",
   "last_error": null,
   "preferences": {
