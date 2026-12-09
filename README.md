@@ -7,7 +7,7 @@ An opt-in **auto-swap** mode still exists if you want the bot to act by itself.
 
 | Piece | Where | What it does |
 |---|---|---|
-| Bot | GitHub Actions (`bot/runner.py`, `.github/workflows/bot.yml`) | polls every ~10 s, emails you, or auto-swaps |
+| Bot | GitHub Actions (`bot/runner.py`, `.github/workflows/bot.yml`) | runs nonstop, polls every ~10 s, emails you, or auto-swaps |
 | Control panel | Render (`panel/`, `render.yaml`) | see/override everything from your phone |
 | Rules | `preferences.json` on the `bot-state` branch | written by the panel, re-read by the bot every cycle (kept off `main`, so a settings change never redeploys the panel) |
 | Live state | `state.json` on the `bot-state` branch | status, logs, email memory |
@@ -103,10 +103,13 @@ The free Render plan sleeps after ~15 min idle; the first visit then takes
 
 ### 3. Bot
 
-The workflow runs every 5 min (each run polls for ~4.5 min). Turn it on or off
-from the panel, or `gh workflow enable|disable bot.yml`. Public repos get
-unlimited Actions minutes. GitHub's cron can lag under load; *Run now* in
-the panel kicks it immediately.
+Each run polls for ~50 min, and queues the next run as soon as it starts, so
+the bot runs back to back with no gap. (GitHub's own cron is best effort; a
+`*/5` schedule was firing only every 8–12 h, so the cron is now just a
+watchdog that restarts the chain if it breaks.) Turn it off with the panel's
+switch or `gh workflow disable bot.yml`; that stops the chain after the
+current run. *Pause* in the panel keeps it running but idle. Public repos get
+unlimited Actions minutes. *Run now* in the panel restarts it immediately.
 
 ## Local development
 

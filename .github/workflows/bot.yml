@@ -1,22 +1,34 @@
 name: fiteasy-bot
 
 on:
+  # Each run queues the next one as soon as it starts, so the bot runs back to
+  # back. GitHub's cron is best effort (in practice it fired every 8-12 h), so it
+  # is only a watchdog that restarts the chain if it ever breaks.
+  # To stop the bot: disable the workflow (panel switch or `gh workflow disable`).
   schedule:
-    - cron: "*/5 * * * *"   # every 5 min (GitHub minimum); each run polls ~10s internally
+    - cron: "*/15 * * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  actions: write   # lets a run queue the next one
 
 concurrency:
   group: fiteasy-bot
-  cancel-in-progress: false   # queued runs wait, giving near-continuous coverage
+  cancel-in-progress: false   # the queued next run waits for this one, then starts at once
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
+      - name: Queue the next run
+        # Fails only when the workflow is disabled (or GitHub is down): the
+        # chain then stops, which is how you turn the bot off.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bot.yml --repo "${{ github.repository }}" --ref "${{ github.event.repository.default_branch }}"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -36,6 +48,9 @@ jobs:
           NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
           # Control panel URL, used for the "Swap to this" buttons in emails
           PANEL_URL: ${{ vars.PANEL_URL }}
-          RUN_SECONDS: "270"
+          RUN_SECONDS: "3000"   # ~50 min per run
           TZ: Asia/Tokyo
         run: python -m bot.runner
+      - name: Slow down a crash loop
+        if: failure()
+        run: sleep 120

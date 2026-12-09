@@ -402,7 +402,7 @@ function renderActivity() {
     ${st.s.bot.last_action ? `<p class="bot-action">${esc(st.s.bot.last_action)}</p>` : ""}
     ${stuckHelp}
     <div class="bot-ctl">
-      <label class="switch"><input type="checkbox" id="wfSwitch" ${wfOn ? "checked" : ""}><i></i>Runs every 5 min on GitHub</label>
+      <label class="switch"><input type="checkbox" id="wfSwitch" ${wfOn ? "checked" : ""}><i></i>Runs nonstop on GitHub</label>
       <button class="btn small" type="button" id="runNow">Run now</button>
     </div>`;
 

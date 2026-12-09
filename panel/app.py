@@ -197,10 +197,12 @@ def bot_health(state: dict, prefs: Preferences, wf: dict) -> dict[str, Any]:
     seen = _dt(state.get("updated_at"))
     runs = wf.get("runs") or []
     queued = [r for r in runs if r.get("status") in ("queued", "waiting", "pending")]
-    stuck = any(
+    running = any(r.get("status") == "in_progress" for r in runs)
+    # The next run always waits queued behind the current one, so a queued run
+    # only means GitHub is stuck when nothing is running.
+    stuck = not running and any(
         (datetime.utcnow() - datetime.fromisoformat(r["created_at"].rstrip("Z"))) > STUCK_AFTER
         for r in queued if r.get("created_at"))
-    running = any(r.get("status") == "in_progress" for r in runs)
     fresh = bool(seen and now - seen < BOT_FRESH)
     if not prefs.enabled:
         status, text = "paused", "Paused: not checking, no emails"
