@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-09T11:47:12",
+  "updated_at": "2026-12-09T11:48:08",
   "run_started_at": "2026-12-09T11:46:09",
   "run_seconds": 3000,
   "current": {
@@ -1659,7 +1659,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-09T11:47:12",
+  "last_check": "2026-12-09T11:48:08",
   "last_action": "Holding Wed 12/9 16:00; nothing better (101 open)",
   "last_error": null,
   "preferences": {
