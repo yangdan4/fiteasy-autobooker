@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T03:12:56",
+  "updated_at": "2026-12-10T03:19:29",
   "run_started_at": "2026-12-10T02:53:42",
   "run_seconds": 3000,
   "current": {
@@ -1547,7 +1547,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T03:12:56",
+  "last_check": "2026-12-10T03:19:29",
   "last_action": "Holding Thu 12/10 12:00; nothing better (94 open)",
   "last_error": "Bad preferences.json, using defaults: ",
   "preferences": {
@@ -1557,16 +1557,10 @@
     "shop_id": "230",
     "earliest_time": "00:00",
     "latest_time": "18:00",
-    "date_from": null,
-    "date_to": null,
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-11",
     "allowed_weekdays": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
+      4
     ],
     "min_improvement_minutes": 10,
     "min_lead_minutes": 60,
@@ -1672,6 +1666,31 @@
     },
     {
       "ts": "2026-12-10T03:12:54",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:14:17",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:15:31",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:16:13",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:17:25",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: "
+    },
+    {
+      "ts": "2026-12-10T03:18:07",
       "level": "error",
       "message": "Bad preferences.json, using defaults: "
     }
