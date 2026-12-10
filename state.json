@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T13:31:54",
+  "updated_at": "2026-12-10T13:32:50",
   "run_started_at": "2026-12-10T12:59:30",
   "run_seconds": 3000,
   "current": null,
@@ -1480,12 +1480,333 @@
       "cancel_payload": {}
     }
   ],
-  "candidates": [],
+  "candidates": [
+    {
+      "start": "2026-12-14T14:00:00",
+      "end": null,
+      "label": "12/14 14:00",
+      "slot_key": "2026-12-14T14:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F14&shop_id=230&start_time=14%3A00&deadline=2026-12-14+15%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T12:00:00",
+      "end": null,
+      "label": "12/15 12:00",
+      "slot_key": "2026-12-15T12:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=12%3A00&deadline=2026-12-15+13%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T13:00:00",
+      "end": null,
+      "label": "12/15 13:00",
+      "slot_key": "2026-12-15T13:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=13%3A00&deadline=2026-12-15+14%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T14:00:00",
+      "end": null,
+      "label": "12/15 14:00",
+      "slot_key": "2026-12-15T14:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=14%3A00&deadline=2026-12-15+15%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T15:00:00",
+      "end": null,
+      "label": "12/15 15:00",
+      "slot_key": "2026-12-15T15:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=15%3A00&deadline=2026-12-15+16%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T16:00:00",
+      "end": null,
+      "label": "12/15 16:00",
+      "slot_key": "2026-12-15T16:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=16%3A00&deadline=2026-12-15+17%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-15T17:00:00",
+      "end": null,
+      "label": "12/15 17:00",
+      "slot_key": "2026-12-15T17:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F15&shop_id=230&start_time=17%3A00&deadline=2026-12-15+18%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-17T11:00:00",
+      "end": null,
+      "label": "12/17 11:00",
+      "slot_key": "2026-12-17T11:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=11%3A00&deadline=2026-12-17+12%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-17T12:00:00",
+      "end": null,
+      "label": "12/17 12:00",
+      "slot_key": "2026-12-17T12:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=12%3A00&deadline=2026-12-17+13%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-17T13:00:00",
+      "end": null,
+      "label": "12/17 13:00",
+      "slot_key": "2026-12-17T13:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=13%3A00&deadline=2026-12-17+14%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-17T14:00:00",
+      "end": null,
+      "label": "12/17 14:00",
+      "slot_key": "2026-12-17T14:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=14%3A00&deadline=2026-12-17+15%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-17T15:00:00",
+      "end": null,
+      "label": "12/17 15:00",
+      "slot_key": "2026-12-17T15:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=15%3A00&deadline=2026-12-17+16%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T11:00:00",
+      "end": null,
+      "label": "12/18 11:00",
+      "slot_key": "2026-12-18T11:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=11%3A00&deadline=2026-12-18+12%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T13:00:00",
+      "end": null,
+      "label": "12/18 13:00",
+      "slot_key": "2026-12-18T13:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=13%3A00&deadline=2026-12-18+14%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T14:00:00",
+      "end": null,
+      "label": "12/18 14:00",
+      "slot_key": "2026-12-18T14:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=14%3A00&deadline=2026-12-18+15%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T15:00:00",
+      "end": null,
+      "label": "12/18 15:00",
+      "slot_key": "2026-12-18T15:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=15%3A00&deadline=2026-12-18+16%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T16:00:00",
+      "end": null,
+      "label": "12/18 16:00",
+      "slot_key": "2026-12-18T16:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=16%3A00&deadline=2026-12-18+17%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-18T17:00:00",
+      "end": null,
+      "label": "12/18 17:00",
+      "slot_key": "2026-12-18T17:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=17%3A00&deadline=2026-12-18+18%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-21T11:00:00",
+      "end": null,
+      "label": "12/21 11:00",
+      "slot_key": "2026-12-21T11:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F21&shop_id=230&start_time=11%3A00&deadline=2026-12-21+12%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
+      "start": "2026-12-21T12:00:00",
+      "end": null,
+      "label": "12/21 12:00",
+      "slot_key": "2026-12-21T12:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F21&shop_id=230&start_time=12%3A00&deadline=2026-12-21+13%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    }
+  ],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T13:31:54",
-  "last_action": "Holding nothing; nothing better (92 open)",
-  "last_error": null,
+  "last_check": "2026-12-10T13:32:49",
+  "last_action": "Holding nothing; 74 better open, best Mon 12/14 14:00",
+  "last_error": "Bad preferences.json, using defaults: Server disconnected without sending a response.",
   "preferences": {
     "enabled": true,
     "mode": "notify",
@@ -1493,10 +1814,16 @@
     "shop_id": "230",
     "earliest_time": "00:00",
     "latest_time": "18:00",
-    "date_from": "2026-12-07",
-    "date_to": "2026-12-11",
+    "date_from": null,
+    "date_to": null,
     "allowed_weekdays": [
-      4
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
     ],
     "min_improvement_minutes": 10,
     "min_lead_minutes": 60,
@@ -1510,18 +1837,6 @@
   },
   "notify": {
     "notified": {
-      "2026-12-08T13:00:00": {
-        "start": "2026-12-08T13:00:00",
-        "at": "2026-12-07T18:02:23"
-      },
-      "2026-12-08T14:00:00": {
-        "start": "2026-12-08T14:00:00",
-        "at": "2026-12-07T18:02:23"
-      },
-      "2026-12-10T13:00:00": {
-        "start": "2026-12-10T13:00:00",
-        "at": "2026-12-07T18:02:23"
-      },
       "2026-12-10T15:00:00": {
         "start": "2026-12-10T15:00:00",
         "at": "2026-12-07T18:02:23"
@@ -1534,9 +1849,301 @@
         "start": "2026-12-11T13:00:00",
         "at": "2026-12-07T18:02:23"
       },
-      "2026-12-09T16:00:00": {
-        "start": "2026-12-09T16:00:00",
-        "at": "2026-12-08T01:20:38"
+      "2026-12-14T14:00:00": {
+        "start": "2026-12-14T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T12:00:00": {
+        "start": "2026-12-15T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T13:00:00": {
+        "start": "2026-12-15T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T14:00:00": {
+        "start": "2026-12-15T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T15:00:00": {
+        "start": "2026-12-15T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T16:00:00": {
+        "start": "2026-12-15T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-15T17:00:00": {
+        "start": "2026-12-15T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-17T11:00:00": {
+        "start": "2026-12-17T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-17T12:00:00": {
+        "start": "2026-12-17T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-17T13:00:00": {
+        "start": "2026-12-17T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-17T14:00:00": {
+        "start": "2026-12-17T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-17T15:00:00": {
+        "start": "2026-12-17T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T11:00:00": {
+        "start": "2026-12-18T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T13:00:00": {
+        "start": "2026-12-18T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T14:00:00": {
+        "start": "2026-12-18T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T15:00:00": {
+        "start": "2026-12-18T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T16:00:00": {
+        "start": "2026-12-18T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-18T17:00:00": {
+        "start": "2026-12-18T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T11:00:00": {
+        "start": "2026-12-21T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T12:00:00": {
+        "start": "2026-12-21T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T13:00:00": {
+        "start": "2026-12-21T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T14:00:00": {
+        "start": "2026-12-21T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T15:00:00": {
+        "start": "2026-12-21T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T16:00:00": {
+        "start": "2026-12-21T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-21T17:00:00": {
+        "start": "2026-12-21T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T11:00:00": {
+        "start": "2026-12-22T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T12:00:00": {
+        "start": "2026-12-22T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T13:00:00": {
+        "start": "2026-12-22T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T14:00:00": {
+        "start": "2026-12-22T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T15:00:00": {
+        "start": "2026-12-22T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T16:00:00": {
+        "start": "2026-12-22T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-22T17:00:00": {
+        "start": "2026-12-22T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T11:00:00": {
+        "start": "2026-12-23T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T12:00:00": {
+        "start": "2026-12-23T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T13:00:00": {
+        "start": "2026-12-23T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T14:00:00": {
+        "start": "2026-12-23T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T15:00:00": {
+        "start": "2026-12-23T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T16:00:00": {
+        "start": "2026-12-23T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-23T17:00:00": {
+        "start": "2026-12-23T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-24T13:00:00": {
+        "start": "2026-12-24T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-24T14:00:00": {
+        "start": "2026-12-24T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-24T15:00:00": {
+        "start": "2026-12-24T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-24T16:00:00": {
+        "start": "2026-12-24T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-24T17:00:00": {
+        "start": "2026-12-24T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T11:00:00": {
+        "start": "2026-12-25T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T12:00:00": {
+        "start": "2026-12-25T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T13:00:00": {
+        "start": "2026-12-25T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T14:00:00": {
+        "start": "2026-12-25T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T15:00:00": {
+        "start": "2026-12-25T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T16:00:00": {
+        "start": "2026-12-25T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-25T17:00:00": {
+        "start": "2026-12-25T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T12:00:00": {
+        "start": "2026-12-26T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T13:00:00": {
+        "start": "2026-12-26T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T14:00:00": {
+        "start": "2026-12-26T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T15:00:00": {
+        "start": "2026-12-26T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T16:00:00": {
+        "start": "2026-12-26T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-26T17:00:00": {
+        "start": "2026-12-26T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-27T13:00:00": {
+        "start": "2026-12-27T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-27T14:00:00": {
+        "start": "2026-12-27T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-27T17:00:00": {
+        "start": "2026-12-27T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T11:00:00": {
+        "start": "2026-12-28T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T12:00:00": {
+        "start": "2026-12-28T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T13:00:00": {
+        "start": "2026-12-28T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T14:00:00": {
+        "start": "2026-12-28T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T15:00:00": {
+        "start": "2026-12-28T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T16:00:00": {
+        "start": "2026-12-28T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-28T17:00:00": {
+        "start": "2026-12-28T17:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T11:00:00": {
+        "start": "2026-12-29T11:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T12:00:00": {
+        "start": "2026-12-29T12:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T13:00:00": {
+        "start": "2026-12-29T13:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T14:00:00": {
+        "start": "2026-12-29T14:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T15:00:00": {
+        "start": "2026-12-29T15:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T16:00:00": {
+        "start": "2026-12-29T16:00:00",
+        "at": "2026-12-10T13:32:49"
+      },
+      "2026-12-29T17:00:00": {
+        "start": "2026-12-29T17:00:00",
+        "at": "2026-12-10T13:32:49"
       }
     },
     "alerts": {},
@@ -1563,10 +2170,24 @@
           "Wed 12/9 16:00"
         ],
         "ok": true
+      },
+      {
+        "at": "2026-12-10T13:32:49",
+        "kind": "better",
+        "subject": "Sauna60: 74 better slots, earliest Mon 12/14 14:00",
+        "slots": [
+          "Mon 12/14 14:00",
+          "Tue 12/15 12:00",
+          "Tue 12/15 13:00",
+          "Tue 12/15 14:00",
+          "Tue 12/15 15:00",
+          "Tue 12/15 16:00"
+        ],
+        "ok": true
       }
     ],
-    "last_email_at": "2026-12-08T01:20:38",
-    "last_email_best": "2026-12-09T16:00:00",
+    "last_email_at": "2026-12-10T13:32:49",
+    "last_email_best": "2026-12-14T14:00:00",
     "email_configured": true
   },
   "logs": [
@@ -1574,6 +2195,16 @@
       "ts": "2026-12-10T12:59:33",
       "level": "info",
       "message": "Logged in to FitEasy"
+    },
+    {
+      "ts": "2026-12-10T13:32:46",
+      "level": "error",
+      "message": "Bad preferences.json, using defaults: Server disconnected without sending a response."
+    },
+    {
+      "ts": "2026-12-10T13:32:50",
+      "level": "info",
+      "message": "Emailed: Sauna60: 74 better slots, earliest Mon 12/14 14:00"
     }
   ]
 }
