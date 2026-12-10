@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T14:23:55",
+  "updated_at": "2026-12-10T14:24:49",
   "run_started_at": "2026-12-10T13:49:52",
   "run_seconds": 3000,
   "current": null,
@@ -1467,7 +1467,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T14:23:55",
+  "last_check": "2026-12-10T14:24:49",
   "last_action": "Holding nothing; nothing better (91 open)",
   "last_error": null,
   "preferences": {
