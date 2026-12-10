@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T13:18:22",
+  "updated_at": "2026-12-10T13:19:17",
   "run_started_at": "2026-12-10T12:59:30",
   "run_seconds": 3000,
   "current": null,
@@ -216,6 +216,22 @@
       "cancel_payload": {}
     },
     {
+      "start": "2026-12-17T18:00:00",
+      "end": null,
+      "label": "12/17 18:00",
+      "slot_key": "2026-12-17T18:00:00",
+      "available": true,
+      "room": null,
+      "reservation_id": null,
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F17&shop_id=230&start_time=18%3A00&deadline=2026-12-17+19%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_action": null,
+      "book_method": "get",
+      "book_payload": {},
+      "cancel_action": null,
+      "cancel_method": "get",
+      "cancel_payload": {}
+    },
+    {
       "start": "2026-12-18T11:00:00",
       "end": null,
       "label": "12/18 11:00",
@@ -304,22 +320,6 @@
       "room": null,
       "reservation_id": null,
       "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=17%3A00&deadline=2026-12-18+18%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
-      "book_action": null,
-      "book_method": "get",
-      "book_payload": {},
-      "cancel_action": null,
-      "cancel_method": "get",
-      "cancel_payload": {}
-    },
-    {
-      "start": "2026-12-18T19:00:00",
-      "end": null,
-      "label": "12/18 19:00",
-      "slot_key": "2026-12-18T19:00:00",
-      "available": true,
-      "room": null,
-      "reservation_id": null,
-      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F18&shop_id=230&start_time=19%3A00&deadline=2026-12-18+20%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
       "book_action": null,
       "book_method": "get",
       "book_payload": {},
@@ -1483,7 +1483,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T13:18:22",
+  "last_check": "2026-12-10T13:19:17",
   "last_action": "Holding nothing; nothing better (92 open)",
   "last_error": null,
   "preferences": {
