@@ -1,8 +1,8 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-10T13:49:37",
-  "run_started_at": "2026-12-10T12:59:30",
+  "updated_at": "2026-12-10T13:49:58",
+  "run_started_at": "2026-12-10T13:49:52",
   "run_seconds": 3000,
   "current": null,
   "reservations": [],
@@ -1467,9 +1467,9 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-10T13:49:26",
+  "last_check": "2026-12-10T13:49:58",
   "last_action": "Holding nothing; nothing better (91 open)",
-  "last_error": "Bad preferences.json, using defaults: Server disconnected without sending a response.",
+  "last_error": null,
   "preferences": {
     "enabled": true,
     "mode": "notify",
@@ -1849,19 +1849,9 @@
   },
   "logs": [
     {
-      "ts": "2026-12-10T12:59:33",
+      "ts": "2026-12-10T13:49:56",
       "level": "info",
       "message": "Logged in to FitEasy"
-    },
-    {
-      "ts": "2026-12-10T13:32:46",
-      "level": "error",
-      "message": "Bad preferences.json, using defaults: Server disconnected without sending a response."
-    },
-    {
-      "ts": "2026-12-10T13:32:50",
-      "level": "info",
-      "message": "Emailed: Sauna60: 74 better slots, earliest Mon 12/14 14:00"
     }
   ]
 }
