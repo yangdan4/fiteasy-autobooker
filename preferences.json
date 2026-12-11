@@ -5,10 +5,10 @@
   "shop_id": "230",
   "earliest_time": "00:00",
   "latest_time": "18:00",
-  "date_from": "2026-12-07",
-  "date_to": "2026-12-11",
+  "date_from": "2026-12-13",
+  "date_to": "2026-12-13",
   "allowed_weekdays": [
-    4
+    6
   ],
   "min_improvement_minutes": 10,
   "min_lead_minutes": 60,
