@@ -1,8 +1,8 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-13T03:58:50",
-  "run_started_at": "2026-12-13T03:08:46",
+  "updated_at": "2026-12-13T03:59:09",
+  "run_started_at": "2026-12-13T03:59:03",
   "run_seconds": 3000,
   "current": null,
   "reservations": [],
@@ -1195,7 +1195,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-13T03:58:39",
+  "last_check": "2026-12-13T03:59:09",
   "last_action": "Holding nothing; nothing better (74 open)",
   "last_error": null,
   "preferences": {
@@ -1573,7 +1573,7 @@
   },
   "logs": [
     {
-      "ts": "2026-12-13T03:08:49",
+      "ts": "2026-12-13T03:59:06",
       "level": "info",
       "message": "Logged in to FitEasy"
     }
