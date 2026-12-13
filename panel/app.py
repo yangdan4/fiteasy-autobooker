@@ -105,12 +105,6 @@ def _set_session(resp: Response) -> None:
                     secure=SECURE_COOKIE, samesite="lax")
 
 
-@app.get("/healthz")
-async def healthz() -> dict[str, bool]:
-    """No login, no FitEasy call: the bot pings it to wake the panel when it emails (see notify._wake_panel)."""
-    return {"ok": True}
-
-
 @app.post("/api/login")
 async def login(request: Request) -> Response:
     body = await request.json()
@@ -375,6 +369,7 @@ async def last_html() -> str:
 
 
 # ------------------------------------------------------------------ pages
+# No login and no FitEasy call: Render health-checks it, and the bot pings it as it emails to wake the panel
 @app.api_route("/healthz", methods=["GET", "HEAD"], response_class=PlainTextResponse)
 async def healthz() -> str:
     return "ok"
