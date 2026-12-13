@@ -1,8 +1,8 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-13T09:01:10",
-  "run_started_at": "2026-12-13T08:11:07",
+  "updated_at": "2026-12-13T09:01:47",
+  "run_started_at": "2026-12-13T09:01:41",
   "run_seconds": 3000,
   "current": null,
   "reservations": [],
@@ -1212,7 +1212,7 @@
   ],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-13T09:00:59",
+  "last_check": "2026-12-13T09:01:47",
   "last_action": "Holding nothing; 1 better open, best Sun 12/13 14:00",
   "last_error": null,
   "preferences": {
@@ -1595,14 +1595,9 @@
   },
   "logs": [
     {
-      "ts": "2026-12-13T08:11:10",
+      "ts": "2026-12-13T09:01:44",
       "level": "info",
       "message": "Logged in to FitEasy"
-    },
-    {
-      "ts": "2026-12-13T09:00:19",
-      "level": "info",
-      "message": "Emailed: Sauna60: Sun 12/13 14:00 opened"
     }
   ]
 }
