@@ -142,19 +142,27 @@ main { max-width: 760px; margin: 0 auto; padding: 16px 16px 40px; }
 .lg { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
 .lg.mine { background: var(--accent); } .lg.earlier { border: 2px solid var(--accent); background: var(--accent-weak); }
 .lg.open { border: 1.5px solid var(--muted); } .lg.outside { border: 1.5px dashed var(--muted); }
-.cal-card { padding: 8px; overflow-x: auto; }
-.cal { display: grid; grid-template-columns: 42px repeat(7, minmax(38px, 1fr)); gap: 4px; min-width: 330px; }
-.cal .dh { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 0 4px; line-height: 1.2; }
+.cal-card { padding: 8px 6px; }
+/* seven days fit a 320px phone: the Sunday column was cut off by 6px and needed a sideways scroll */
+.cal { display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal .dh { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0 6px; line-height: 1.2; position: relative;
+  appearance: none; border: 1px solid transparent; background: none; border-radius: 10px; cursor: pointer; font-family: inherit; min-height: 48px; }
+.cal .dh:disabled { cursor: default; }
+.cal .dh.watched { background: var(--accent-weak); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.cal .dh .bell { display: none; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v5l-2 3h16l-2-3V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a6 6 0 0 0-6 6v5l-2 3h16l-2-3V8a6 6 0 0 0-6-6zm-2 17a2 2 0 0 0 4 0z'/%3E%3C/svg%3E") center/contain no-repeat; }
+.cal .dh.watched .bell { display: block; }
 .cal .dh b { display: block; font-size: 15px; color: var(--text); }
 .cal .dh.today b { color: var(--accent-ink); background: var(--accent); border-radius: 99px; width: 26px; height: 26px;
   line-height: 26px; margin: 1px auto 0; }
 .cal .dh.past { opacity: .45; }
 .cal .tm { font-size: 11px; color: var(--muted); text-align: right; padding-right: 4px; align-self: center; font-variant-numeric: tabular-nums; }
-.cal .c { height: 36px; border-radius: 9px; border: 1px solid transparent; background: transparent; padding: 0;
+.cal .c { height: 40px; border-radius: 9px; border: 1px solid transparent; background: transparent; padding: 0;
   font-size: 13px; font-weight: 700; cursor: default; position: relative; }
 .cal .c.open { border: 1.5px solid var(--muted); background: var(--surface); cursor: pointer; }
 .cal .c.earlier { border: 2px solid var(--accent); background: var(--accent-weak); color: var(--accent); cursor: pointer; }
-.cal .c.earlier::after { content: "↑"; }
+.cal .c.earlier.up::after { content: "↑"; }
 .cal .c.outside { border: 1.5px dashed color-mix(in srgb, var(--muted) 70%, transparent); background: transparent; cursor: pointer; }
 .cal .c.mine { background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .cal .c.none::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
@@ -255,3 +263,27 @@ input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   border-radius: 12px; font-size: 14px; font-weight: 600; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.bad { background: var(--danger); color: #fff; }
+
+/* ---------- days to watch */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; margin-bottom: 12px; }
+.seg button { appearance: none; border: 0; background: none; border-radius: 9px; min-height: 40px; font: inherit; font-weight: 600;
+  font-size: 14px; color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.picker .ph { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+.picker .pd { appearance: none; position: relative; min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer; line-height: 1.1; }
+.picker .pd small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
+.picker .pd:disabled { background: transparent; border-color: transparent; color: var(--muted); opacity: .45; cursor: default; }
+.picker .pd.has::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--accent); }
+.picker .pd.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.picker .pd.on small { color: var(--accent-ink); }
+.picker .pd.on.has::after { background: var(--accent-ink); }
+.field-help { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.sub-field { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.matches { margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--accent); }
+.warn-text, .matches.warn-text { color: var(--warn); }
+.days button { min-height: 44px; }
+.chip-btn { min-height: 40px; }
+#tab-alerts { padding-bottom: 88px; }   /* the "Unsaved changes" bar never covers the end of the form */

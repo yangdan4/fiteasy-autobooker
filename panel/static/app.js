@@ -11,7 +11,7 @@ const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SLOT_MIN = 60;
 const STALE_MS = 2 * 60 * 1000;          // auto-check FitEasy when data is older
-const RULE_FIELDS = ["earliest_time", "latest_time", "date_from", "date_to", "allowed_weekdays",
+const RULE_FIELDS = ["earliest_time", "latest_time", "watch_dates", "date_from", "date_to", "allowed_weekdays",
   "min_improvement_minutes", "min_lead_minutes", "weeks_to_scan", "notify_cooldown_minutes", "dry_run"];
 
 const st = {
@@ -23,6 +23,9 @@ const st = {
   lastScanAt: 0,
   draft: null,        // rules being edited
   go: new URLSearchParams(location.search).get("go"),
+  dayMode: "weekly",  // rules form: "dates" (specific days) or "weekly"
+  stashDates: [],     // specific days kept while the form shows the weekly rule
+  weekChosen: false,  // the calendar opened on the week that matters
 };
 
 /* ------------------------------------------------------------ time helpers */
@@ -155,7 +158,7 @@ async function refresh() {
   // lock state always follows the latest preferences
   const lock = s.preferences.locked_start;
   st.view = { ...st.view, locked: !!(lock && st.view.current && st.view.current.start === lock.slice(0, 16)) };
-  if (!isDirty()) st.draft = pickRules(s.preferences);
+  if (!isDirty()) resetDraft();
   render();
   autoScan();
   if (st.go) handleDeepLink();
@@ -234,10 +237,19 @@ function renderHealth() {
   $("#healthBanner").innerHTML = st.tab === "activity" ? "" : html;
 }
 
-function rulesSummary(p) {
+const upcoming = (dates) => (dates || []).filter((d) => d >= todayJST());
+function daysText(dates, max = 3) {
+  const L = dates.map(dayLabel);
+  return L.length <= max ? L.join(", ") : `${L.slice(0, max).join(", ")} +${L.length - max} more`;
+}
+
+function rulesSummary(p, holding = true) {
   const parts = [];
   const days = p.allowed_weekdays || [];
-  if (days.length && days.length < 7) {
+  if ((p.watch_dates || []).length) {
+    const up = upcoming(p.watch_dates);
+    parts.push(up.length ? daysText(up) : "no days left");
+  } else if (days.length && days.length < 7) {
     const wk = [0, 1, 2, 3, 4].every((d) => days.includes(d)) && days.length === 5;
     const we = days.length === 2 && days.includes(5) && days.includes(6);
     parts.push(wk ? "Weekdays" : we ? "Weekends" : days.map((d) => WD[d]).join(", ") + (days.length === 1 ? " only" : ""));
@@ -247,8 +259,8 @@ function rulesSummary(p) {
   if (from && to) parts.push(`starting ${from}–${to}`);
   else if (to) parts.push(`starting before ${to}`);
   else if (from) parts.push(`starting after ${from}`);
-  if (p.date_from || p.date_to) parts.push(`${p.date_from ? md(p.date_from) : "now"}–${p.date_to ? md(p.date_to) : "…"}`);
-  if (p.min_improvement_minutes > 0) parts.push(`≥ ${p.min_improvement_minutes} min earlier`);
+  if (!(p.watch_dates || []).length && (p.date_from || p.date_to)) parts.push(`${p.date_from ? md(p.date_from) : "now"}–${p.date_to ? md(p.date_to) : "…"}`);
+  if (holding && p.min_improvement_minutes > 0) parts.push(`≥ ${p.min_improvement_minutes} min earlier`);   // only means something with a booking
   return parts.length ? parts.join(" · ") : "Any time";
 }
 
@@ -275,16 +287,23 @@ function renderBooking() {
     hero.innerHTML = `
       <div class="eyebrow">Your booking</div>
       <div class="hero-empty">No booking</div>
-      <div class="hero-sub">Pick a time, or get an email when one that fits your rules opens.</div>
+      <div class="hero-sub">${(p.watch_dates || []).length && upcoming(p.watch_dates).length
+        ? `You'll get an email when a time on ${esc(daysText(upcoming(p.watch_dates)))} opens.`
+        : "Pick a time, or get an email when one that fits your rules opens."}</div>
       <div class="actions"><button class="btn primary" type="button" data-goto="calendar">Pick a time</button></div>`;
   }
 
   const list = earlierSlots();
   $("#listTitle").textContent = cur ? "Earlier times" : "Times that fit your rules";
   let html;
-  if (!list.length) {
-    const why = !p.enabled ? "Alerts are paused." : (v.locked ? "You're keeping this booking, so no alerts." : "You'll get an email when one opens.");
-    html = `<div class="item empty">${cur ? "Nothing earlier right now." : "Nothing that fits right now."} ${why}</div>`;
+  const watched = p.watch_dates || [], left = upcoming(watched);
+  if (watched.length && !left.length) {
+    html = `<div class="item empty warn-text">The days you were watching have passed, so nothing will match.
+      <a href="#alerts">Pick new days</a></div>`;
+  } else if (!list.length) {
+    const why = !p.enabled ? "Alerts are paused." : (v.locked ? "You're keeping this booking, so no alerts." : "You'll get an email the moment one opens.");
+    const what = cur ? "Nothing earlier right now." : left.length ? `Nothing open on ${daysText(left)} yet.` : "Nothing that fits right now.";
+    html = `<div class="item empty">${esc(what)} ${why}</div>`;
   } else {
     html = list.slice(0, 6).map((s) => {
       const gain = cur ? `${humanSpan(minutesBetween(s.start, cur.start))} earlier` : untilText(s.start);
@@ -295,14 +314,14 @@ function renderBooking() {
     if (list.length > 6) html += `<button class="item more" type="button" data-goto="calendar">See all ${list.length} in the calendar</button>`;
   }
   $("#earlierList").innerHTML = html;
-  $("#rulesLine").innerHTML = `Your rules: <b>${esc(rulesSummary(p))}</b> · <a href="#alerts">Edit</a>`;
+  $("#rulesLine").innerHTML = `${cur ? "Earlier than your booking, on" : "Watching"}: <b>${esc(rulesSummary(p, !!cur))}</b> · <a href="#alerts">Edit</a>`;
 
   const mode = !p.enabled ? "off" : p.mode;
   const snooze = st.s.snoozed_until;
   const [dotCls, title, sub] = mode === "off" ? ["off", "Paused", "Not checking or emailing"]
     : snooze ? ["warn", `Snoozed until ${slotLabel(snooze)}`, "No emails until then"]
     : mode === "auto" ? ["warn", p.dry_run ? "Auto-swap (dry run)" : "Auto-swap on", "The bot moves your booking by itself"]
-    : ["", "Email alerts on", `Emails go to you when an earlier time opens${st.s.notify.email_configured === false ? " (email not set up!)" : ""}`];
+    : ["", "Email alerts on", `Emails go to you when ${cur ? "an earlier time" : "a time you're watching"} opens${st.s.notify.email_configured === false ? " (email not set up!)" : ""}`];
   $("#alertsSummary").innerHTML = `<span class="status-dot ${dotCls}"></span><div class="main"><b>${esc(title)}</b><div class="s" style="color:var(--muted);font-size:13px">${esc(sub)}</div></div><span class="chev">›</span>`;
 }
 
@@ -316,8 +335,16 @@ function calendarModel() {
   return { today, thisMon, weeks, times };
 }
 
+function firstUsefulWeek(m) {
+  // the week of the first watched day, else of the first time that fits: an empty "this week" (Sunday evening,
+  // everything past) hides what the user is looking for
+  const w = upcoming(st.s.preferences.watch_dates)[0] || (st.view.slots.find((s) => s.fits) || {}).start;
+  return w ? Math.floor((dayDate(mondayOf(w.slice(0, 10))) - dayDate(m.thisMon)) / (7 * 86400000)) : 0;
+}
+
 function renderCalendar() {
   const m = calendarModel();
+  if (!st.weekChosen && st.view.slots.length) { st.week = firstUsefulWeek(m); st.weekChosen = true; }
   st.week = Math.min(Math.max(0, st.week), m.weeks - 1);
   const mon = addDays(m.thisMon, st.week * 7), sun = addDays(mon, 6);
   $("#weekTitle").textContent = `${md(mon)} – ${md(sun)}${st.week === 0 ? " · this week" : ""}`;
@@ -327,11 +354,14 @@ function renderCalendar() {
   const bySlot = new Map(st.view.slots.map((s) => [s.start, s]));
   const mine = st.view.current && st.view.current.start;
   const nowKey = nowJSTKey();
+  const watched = new Set(st.s.preferences.watch_dates || []);
+  $("#lgBetter").textContent = st.view.current ? "Earlier" : "Fits your rules";
 
   let html = `<div></div>`;
   for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i);
-    html += `<div class="dh ${d === m.today ? "today" : ""} ${d < m.today ? "past" : ""}">${WD[i]}<b>${+d.slice(8, 10)}</b></div>`;
+    const d = addDays(mon, i), on = watched.has(d), past = d < m.today;
+    html += `<button type="button" class="dh ${d === m.today ? "today" : ""} ${past ? "past" : ""} ${on ? "watched" : ""}" data-watch="${d}"
+      aria-pressed="${on}" aria-label="${esc(dayLabel(d))}${on ? ", watched" : ""}" ${past ? "disabled" : ""}>${WD[i]}<b>${+d.slice(8, 10)}</b><i class="bell" aria-hidden="true"></i></button>`;
   }
   if (!m.times.length) {
     $("#cal").innerHTML = html;
@@ -346,7 +376,8 @@ function renderCalendar() {
       if (key === mine) html += `<button class="c mine" type="button" data-slot="${key}" aria-label="Your booking ${esc(slotLabel(key))}">✓</button>`;
       else if (s && (s.fits || !onlyFit)) {
         const cls = s.earlier ? "earlier" : s.fits ? "open" : "outside";
-        html += `<button class="c ${cls}" type="button" data-slot="${key}" aria-label="${esc(slotLabel(key))} ${cls}"></button>`;
+        const what = s.earlier ? (mine ? "earlier" : "fits your rules") : s.fits ? "open" : "outside your rules";
+        html += `<button class="c ${cls} ${s.earlier && mine ? "up" : ""}" type="button" data-slot="${key}" aria-label="${esc(slotLabel(key))}, ${what}"></button>`;
       } else html += `<div class="c ${key < nowKey ? "" : "none"}"></div>`;
     }
   }
@@ -356,9 +387,48 @@ function renderCalendar() {
 }
 
 function pickRules(p) { const o = {}; RULE_FIELDS.forEach((k) => { o[k] = Array.isArray(p[k]) ? [...p[k]] : p[k]; }); return o; }
+const modeOf = (p) => ((p.watch_dates || []).length ? "dates" : "weekly");
+function resetDraft() {
+  st.draft = pickRules(st.s.preferences);
+  st.dayMode = modeOf(st.draft);
+  st.stashDates = [];
+}
 function isDirty() {
   if (!st.draft || !st.s) return false;
-  return JSON.stringify(st.draft) !== JSON.stringify(pickRules(st.s.preferences));
+  return st.dayMode !== modeOf(st.s.preferences) || JSON.stringify(st.draft) !== JSON.stringify(pickRules(st.s.preferences));
+}
+
+// The days the rules can match from today on (time of day aside), so an impossible rule shows before it is saved
+function matchDays(d) {
+  const today = todayJST(), n = Math.max(1, d.weeks_to_scan || 3) * 7, out = [];
+  if (st.dayMode === "dates") return upcoming(d.watch_dates);
+  for (let i = 0; i < n; i++) {
+    const day = addDays(today, i);
+    if (!d.allowed_weekdays.includes(dow(day))) continue;
+    if (d.date_from && day < d.date_from) continue;
+    if (d.date_to && day > d.date_to) continue;
+    out.push(day);
+  }
+  return out;
+}
+
+function timeText(d) {
+  const from = d.earliest_time && d.earliest_time !== "00:00" ? d.earliest_time : null;
+  const to = d.latest_time && d.latest_time < "23:59" ? d.latest_time : null;
+  return from && to ? `starting ${from}–${to}` : to ? `starting before ${to}` : from ? `starting after ${from}` : "any time of day";
+}
+
+function renderPicker(d) {
+  const today = todayJST(), mon = mondayOf(today), weeks = Math.max(1, d.weeks_to_scan || 3);
+  const open = new Set(((st.view && st.view.slots) || []).map((s) => s.start.slice(0, 10)));
+  let html = WD.map((w) => `<span class="ph">${w.slice(0, 2)}</span>`).join("");
+  for (let i = 0; i < weeks * 7; i++) {
+    const day = addDays(mon, i), past = day < today, on = d.watch_dates.includes(day);
+    const label = +day.slice(8, 10) === 1 || i === 0 ? `<small>${+day.slice(5, 7)}月</small>` : "";
+    html += `<button type="button" class="pd ${on ? "on" : ""} ${open.has(day) ? "has" : ""}" data-pick="${day}" aria-pressed="${on}"
+      aria-label="${esc(dayLabel(day))}${open.has(day) ? ", has open times" : ""}" ${past ? "disabled" : ""}>${label}${+day.slice(8, 10)}</button>`;
+  }
+  $("#picker").innerHTML = html;
 }
 
 (function fillHourSelects() {
@@ -387,8 +457,21 @@ function renderAlerts() {
     if (document.activeElement !== f[k]) f[k].value = d[k] ?? "";
   }
   f.dry_run.checked = !!d.dry_run;
+  $$("[data-daymode]").forEach((b) => { const on = b.dataset.daymode === st.dayMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  $("#pickDates").hidden = st.dayMode !== "dates";
+  $("#pickWeekly").hidden = st.dayMode !== "weekly";
+  renderPicker(d);
   $("#days").innerHTML = WD.map((w, i) => `<button type="button" class="${d.allowed_weekdays.includes(i) ? "on" : ""}" data-day="${i}" aria-pressed="${d.allowed_weekdays.includes(i)}">${w.slice(0, 2)}</button>`).join("");
+  renderMatches();
   $("#savebar").hidden = !isDirty();
+}
+
+function renderMatches() {
+  const d = st.draft, days = matchDays(d), el = $("#matches");
+  el.classList.toggle("warn-text", !days.length);
+  el.textContent = !days.length
+    ? (st.dayMode === "dates" ? "Pick at least one day." : "No day matches these days and dates, so you would never hear of a time.")
+    : `Watching ${days.length === 1 ? "" : days.length + " days: "}${daysText(days, 4)}, ${timeText(d)}.`;
 }
 
 function renderActivity() {
@@ -517,12 +600,24 @@ async function runAction(busyText, fn) {
 }
 
 async function handleDeepLink() {
+  // From an email: show the time at once (the booking itself re-checks FitEasy first), then check in the background
+  // and say so if it is gone. Waiting for the check first cost ~10 s while someone else could take the time.
   const key = st.go.slice(0, 16);
   st.go = null;
   history.replaceState(null, "", location.pathname + location.hash);
-  if (viewAgeMs() > 60000) await scan();
   setTab("booking");
-  slotSheet(key);
+  st.sheetKey = key;
+  if (st.view.slots.some((s) => s.start === key)) slotSheet(key);
+  else openSheet(`<h2>${esc(dayLabel(key.slice(0, 10)))} · ${esc(hm(key))}–${esc(endTime(key))}</h2>
+    <div class="result"><span class="spinner"></span>Checking it's still open…</div>`);
+  if (viewAgeMs() > 60000) {
+    await scan();
+    if (st.sheetKey !== key || !$("#sheet").open || $("#sheet").dataset.busy) return;
+    if (st.view.slots.some((s) => s.start === key)) { if (!$("#sheetGo")) slotSheet(key); }
+    else openSheet(`<h2>${esc(slotLabel(key))} is gone</h2>
+      <p class="note">Someone else booked it. You'll get another email when a time that fits opens.</p>
+      <div class="btns"><button class="btn primary" type="button" data-close>OK</button></div>`);
+  }
 }
 
 /* ------------------------------------------------------------ actions */
@@ -545,11 +640,33 @@ async function setMode(mode) {
 }
 
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-slot],[data-goto],[data-close],[data-mode],[data-day],[data-hours],[data-tomorrow],[data-off],[data-alldays],[data-cleardates]");
+  const b = e.target.closest("[data-daymode],[data-pick],[data-watch]");
+  if (!b) return;
+  if (b.dataset.daymode && b.dataset.daymode !== st.dayMode) {
+    if (b.dataset.daymode === "weekly") { st.stashDates = st.draft.watch_dates; st.draft.watch_dates = []; }
+    else st.draft.watch_dates = st.stashDates.length ? st.stashDates : [];
+    st.dayMode = b.dataset.daymode;
+    renderAlerts();
+  } else if (b.dataset.pick) {
+    const d = b.dataset.pick, w = st.draft.watch_dates;
+    st.draft.watch_dates = w.includes(d) ? w.filter((x) => x !== d) : [...w, d].sort();
+    renderAlerts();
+  } else if (b.dataset.watch) guard(() => toggleWatch(b.dataset.watch), b);
+});
+
+async function toggleWatch(day) {
+  const p = st.s.preferences, w = p.watch_dates || [], on = w.includes(day);
+  const next = on ? w.filter((x) => x !== day) : upcoming([...w, day]).sort();
+  const wasWeekly = !w.length, clean = !isDirty();
+  if (clean) { st.draft.watch_dates = next; st.dayMode = next.length ? "dates" : "weekly"; }   // the form follows, unless being edited
+  await patchPrefs({ watch_dates: next }, on ? `Stopped watching ${dayLabel(day)}`
+    : wasWeekly ? `Watching ${dayLabel(day)} (instead of your weekly rule)` : `Watching ${dayLabel(day)}`);
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-slot],[data-goto],[data-close],[data-mode],[data-day],[data-hours],[data-tomorrow],[data-off]");
   if (!el) return;
-  if (el.dataset.alldays) { st.draft.allowed_weekdays = [0, 1, 2, 3, 4, 5, 6]; renderAlerts(); }
-  else if (el.dataset.cleardates) { st.draft.date_from = null; st.draft.date_to = null; renderAlerts(); }
-  else if (el.dataset.slot) slotSheet(el.dataset.slot);
+  if (el.dataset.slot) slotSheet(el.dataset.slot);
   else if (el.dataset.goto) location.hash = el.dataset.goto;
   else if ("close" in el.dataset) closeSheet();
   else if (el.dataset.mode) guard(() => setMode(el.dataset.mode), el);
@@ -602,16 +719,22 @@ $("#rules").addEventListener("input", (e) => {
   else if (e.target.type === "number") st.draft[k] = e.target.value === "" ? 0 : +e.target.value;
   else if (k === "date_from" || k === "date_to") st.draft[k] = e.target.value || null;
   else st.draft[k] = e.target.value;
+  renderMatches();
   $("#savebar").hidden = !isDirty();
 });
-$("#discardBtn").addEventListener("click", () => { st.draft = pickRules(st.s.preferences); renderAlerts(); });
+$("#discardBtn").addEventListener("click", () => { resetDraft(); renderAlerts(); });
 $("#saveBtn").addEventListener("click", (e) => guard(async () => {
   const d = st.draft;
   if (d.earliest_time && d.latest_time && d.earliest_time >= d.latest_time) throw new Error("The start window is empty: the first time must be before the second");
-  if (!d.allowed_weekdays.length) throw new Error("Pick at least one day");
+  if (st.dayMode === "dates" && !upcoming(d.watch_dates).length) throw new Error("Pick at least one day to watch");
+  if (st.dayMode === "weekly" && !d.allowed_weekdays.length) throw new Error("Pick at least one day");
   if (d.date_from && d.date_to && d.date_from > d.date_to) throw new Error("The date range is backwards");
-  await patchPrefs({ ...d, weeks_to_scan: Math.min(8, Math.max(1, d.weeks_to_scan || 3)) }, "Saved. The bot uses it within ~10 s");
-  st.draft = pickRules(st.s.preferences);
+  if (!matchDays(d).length) throw new Error("No day matches these days and dates");
+  const body = { ...d, weeks_to_scan: Math.min(8, Math.max(1, d.weeks_to_scan || 3)) };
+  if (st.dayMode === "dates") Object.assign(body, { watch_dates: upcoming(d.watch_dates), date_from: null, date_to: null });
+  else body.watch_dates = [];
+  await patchPrefs(body, "Saved. The bot uses it within ~10 s");
+  resetDraft();
   renderAlerts();
 }, e.currentTarget));
 

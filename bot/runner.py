@@ -21,7 +21,7 @@ from typing import Optional
 
 from backend.fiteasy_client import FitEasyClient, now_jst
 from backend.logic import (better_slots, current_reservation, is_locked, pretty,
-                           snoozed_until)
+                           scan_weeks, snoozed_until)
 from backend.models import Preferences, Slot
 from backend.notify import Notifier
 from bot.github_state import make_store
@@ -98,7 +98,7 @@ class Runner:
             return
         self.login_failures = 0
 
-        slots, reservations = await self.client.scan(prefs.weeks_to_scan)
+        slots, reservations = await self.client.scan(scan_weeks(prefs, now_jst()))
         now = now_jst()
         current = current_reservation(reservations, now)
         candidates = better_slots(slots, current, prefs, now)

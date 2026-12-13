@@ -33,7 +33,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from backend.fiteasy_client import FitEasyClient, now_jst  # noqa: E402
 from backend.logic import (better_slots, current_reservation, is_locked,  # noqa: E402
-                           minute_key, pretty, slot_ok, snoozed_until)
+                           minute_key, pretty, scan_weeks, slot_ok, snoozed_until)
 from backend.models import Preferences, Slot  # noqa: E402
 from bot.github_state import make_store  # noqa: E402
 
@@ -103,6 +103,12 @@ def require_auth(request: Request) -> None:
 def _set_session(resp: Response) -> None:
     resp.set_cookie(COOKIE, make_session(), max_age=SESSION_DAYS * 86400, httponly=True,
                     secure=SECURE_COOKIE, samesite="lax")
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, bool]:
+    """No login, no FitEasy call: the bot pings it to wake the panel when it emails (see notify._wake_panel)."""
+    return {"ok": True}
 
 
 @app.post("/api/login")
@@ -187,7 +193,7 @@ async def live_scan(prefs: Preferences) -> None:
     """Scan FitEasy now and remember the result. Caller holds fe_lock."""
     if not await client.ensure_login():
         raise HTTPException(502, "Could not log in to FitEasy")
-    slots, reservations = await client.scan(max(prefs.weeks_to_scan, 3))
+    slots, reservations = await client.scan(max(scan_weeks(prefs, now_jst()), 3))
     cache.update(checked_at=now_jst().isoformat(timespec="seconds"),
                  slots=slots, reservations=reservations)
 

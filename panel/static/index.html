@@ -48,13 +48,14 @@
     </div>
     <div class="cal-legend">
       <span><i class="lg mine"></i>Yours</span>
-      <span><i class="lg earlier"></i>Earlier</span>
+      <span><i class="lg earlier"></i><b id="lgBetter">Earlier</b></span>
       <span><i class="lg open"></i>Open</span>
       <span><i class="lg outside"></i>Outside rules</span>
       <label class="switch small"><input type="checkbox" id="onlyFit"><i></i>Only fitting</label>
     </div>
     <div class="card cal-card"><div class="cal" id="cal"></div></div>
     <p class="hint" id="calHint"></p>
+    <p class="hint">Tap a day at the top to watch it for openings.</p>
   </section>
 
   <!-- ============================== ALERTS -->
@@ -83,22 +84,33 @@
       </div>
     </div>
 
-    <h3 class="section-title">What counts as a better time</h3>
+    <h3 class="section-title">What to watch for</h3>
     <form class="card form" id="rules" autocomplete="off">
       <div class="field">
         <label>Start time between</label>
         <div class="pair"><select name="earliest_time" id="f-from"></select><span>and</span><select name="latest_time" id="f-to"></select></div>
       </div>
       <div class="field">
-        <label>Days <button type="button" class="link-btn" data-alldays="1">Every day</button></label>
-        <div class="days" id="days"></div>
-      </div>
-      <div class="field">
-        <label>Dates <small>(optional)</small> <button type="button" class="link-btn" data-cleardates="1">Clear</button></label>
-        <div class="pair"><input type="date" name="date_from"><span>to</span><input type="date" name="date_to"></div>
+        <label id="daysLabel">Days to watch</label>
+        <div class="seg" role="radiogroup" aria-labelledby="daysLabel">
+          <button type="button" role="radio" data-daymode="dates">Specific days</button>
+          <button type="button" role="radio" data-daymode="weekly">Every week</button>
+        </div>
+        <div id="pickDates">
+          <div class="picker" id="picker"></div>
+          <p class="field-help">Tap the days you want. Days that pass drop off by themselves.</p>
+        </div>
+        <div id="pickWeekly">
+          <div class="days" id="days"></div>
+          <div class="sub-field">
+            <span>Only between <small>(optional)</small></span>
+            <div class="pair"><input type="date" name="date_from" aria-label="From date"><span>and</span><input type="date" name="date_to" aria-label="To date"></div>
+          </div>
+        </div>
+        <p class="matches" id="matches" aria-live="polite"></p>
       </div>
       <div class="field inline">
-        <label for="f-imp">Must be at least</label>
+        <label for="f-imp">With a booking, only times at least</label>
         <div class="unit"><input id="f-imp" type="number" name="min_improvement_minutes" min="0" step="10" inputmode="numeric"><span>min earlier</span></div>
       </div>
       <div class="field inline">

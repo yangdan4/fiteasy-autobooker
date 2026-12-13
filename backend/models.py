@@ -1,10 +1,10 @@
 """Pydantic models shared by the bot (GitHub Actions) and the control panel."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Preferences(BaseModel):
@@ -28,11 +28,13 @@ class Preferences(BaseModel):
     earliest_time: str = "00:00"      # HH:MM (JST)
     latest_time: str = "18:00"        # HH:MM (JST)
 
-    # Optional date window (inclusive). None = no bound.
+    # The days to watch (YYYY-MM-DD), picked on a calendar, as waitlists do ("tell me when Tue 12/15 opens"). When set,
+    # only these days count and the weekday / date-range rule below is not used.
+    watch_dates: list[str] = Field(default_factory=list)
+
+    # Otherwise a repeating rule: these weekdays (0=Mon .. 6=Sun), within an optional date window (inclusive).
     date_from: Optional[str] = None   # YYYY-MM-DD
     date_to: Optional[str] = None     # YYYY-MM-DD
-
-    # Weekdays allowed: 0=Mon .. 6=Sun.
     allowed_weekdays: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5, 6])
 
     # A slot is "better" only if it starts at least this much earlier than
@@ -63,6 +65,34 @@ class Preferences(BaseModel):
     # Poll cadence (seconds) — a random value in [min, max] is used each cycle.
     poll_min_seconds: float = 8.0
     poll_max_seconds: float = 12.0
+
+    @field_validator("watch_dates")
+    @classmethod
+    def _dates(cls, v: list[str]) -> list[str]:
+        out = set()
+        for d in v or []:
+            try:
+                out.add(date.fromisoformat(str(d)[:10]).isoformat())
+            except ValueError:
+                continue
+        return sorted(out)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _short_range_is_days(cls, data):
+        """Files written before watch_dates existed watched particular days with a short date window (12/15-12/15 plus
+        Tue): read them as those days, so the panel shows and edits them as days. Equivalent for matching. Only files
+        without the key: a weekly rule saved since then stays as it was saved."""
+        if not isinstance(data, dict) or "watch_dates" in data or not (data.get("date_from") and data.get("date_to")):
+            return data
+        try:
+            lo, hi = date.fromisoformat(str(data["date_from"])), date.fromisoformat(str(data["date_to"]))
+        except ValueError:
+            return data
+        wd = data.get("allowed_weekdays", list(range(7)))
+        picked = [(lo + timedelta(n)).isoformat() for n in range((hi - lo).days + 1) if (lo + timedelta(n)).weekday() in wd] \
+            if 0 <= (hi - lo).days <= 31 else []
+        return {**data, "watch_dates": picked, "date_from": None, "date_to": None} if picked else data
 
 
 class Slot(BaseModel):

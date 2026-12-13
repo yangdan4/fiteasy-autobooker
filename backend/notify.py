@@ -174,6 +174,7 @@ class Notifier:
                                   f"would have sent: {subject}")
                 self._warned_unconfigured = True
             return False
+        self._wake_panel()
         try:
             await self.mailer.send(subject, text, html_body)
         except Exception as exc:  # noqa: BLE001
@@ -184,6 +185,24 @@ class Notifier:
         self._record(now, kind, subject, slots, True)
         self._log("info", f"Emailed: {subject}")
         return True
+
+    def _wake_panel(self) -> None:
+        """The panel's free plan sleeps after ~15 min idle and takes 20-50 s to wake. Wake it as the email goes out, so the
+        Swap link opens at once: a freed slot can be gone in that time. Fire and forget; it never delays or fails a send."""
+        if not self.panel_url:
+            return
+
+        async def ping() -> None:
+            try:
+                import httpx
+                async with httpx.AsyncClient(timeout=60) as c:
+                    await c.get(f"{self.panel_url}/healthz")
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            self._wake_task = asyncio.get_running_loop().create_task(ping())   # kept, so it is not collected mid-flight
+        except RuntimeError:
+            pass
 
     def _go_link(self, slot: Slot) -> Optional[str]:
         if not self.panel_url:

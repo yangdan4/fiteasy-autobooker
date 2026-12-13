@@ -31,13 +31,22 @@ Four tabs (bottom bar on a phone, top on a computer):
 
 - **Booking**: your booking, a **Keep this time** switch (no alerts or swaps
   for it; it clears itself when the booking changes), earlier times with
-  one-tap **Swap**, and a plain-English summary of your rules.
-- **Calendar**: week grid like FitEasy's. Yours ✓, earlier ↑, open, and
-  dashed = open but outside your rules. Tap any time to book or swap. Swapping
+  one-tap **Swap**, and what is being watched ("Watching: Tue 12/15 · starting
+  before 18:00"), or a warning when the watched days have passed.
+- **Calendar**: week grid like FitEasy's, opening on the week that has your
+  watched days or fitting times. Yours ✓, earlier ↑ (with a booking; without
+  one these are "fits your rules"), open, and dashed = open but outside your
+  rules. **Tap a day at the top to watch it** (a bell marks it). Tap any time to book or swap. Swapping
   cancels first (FitEasy allows one) and **re-books the old slot if the new one
   fails**. Picking a time yourself (later or outside your rules) offers to keep
   it, so alerts don't nag you about it.
-- **Alerts**: Email me / Swap automatically / Pause, snooze, and the rules.
+- **Alerts**: Email me / Swap automatically / Pause, snooze, and what to watch
+  for: a start-time window plus **Days to watch**, either **Specific days**
+  (tap them on a month strip; past days drop off) or **Every week** (weekdays,
+  optionally between two dates). A line under it says which days that matches,
+  and a rule that can never match cannot be saved. Settings saved before
+  "specific days" existed with a date window of up to a month (e.g. 12/15–12/15
+  plus Tuesday) are read as those days.
 - **Activity**: whether the bot is actually running (and why not), emails
   sent, and the log.
 
@@ -99,7 +108,10 @@ Other SMTP providers work too: also set `SMTP_HOST` / `SMTP_PORT` in the workflo
    ```
 
 The free Render plan sleeps after ~15 min idle; the first visit then takes
-~30–50 s to wake. Polling runs on GitHub, so the sleep doesn't matter for alerts.
+~30–50 s to wake. Polling runs on GitHub, so the sleep doesn't matter for alerts,
+and the bot wakes the panel (`GET /healthz`, no login) as it sends each email, so
+the Swap link in it opens at once. The link shows the time straight away and
+checks it is still open in the background; booking re-checks FitEasy anyway.
 
 ### 3. Bot
 
