@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-14T09:50:32",
+  "updated_at": "2026-12-14T09:51:25",
   "run_started_at": "2026-12-14T09:38:05",
   "run_seconds": 3000,
   "current": {
@@ -320,22 +320,6 @@
       "room": null,
       "reservation_id": null,
       "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F22&shop_id=230&start_time=16%3A00&deadline=2026-12-22+17%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
-      "book_action": null,
-      "book_method": "get",
-      "book_payload": {},
-      "cancel_action": null,
-      "cancel_method": "get",
-      "cancel_payload": {}
-    },
-    {
-      "start": "2026-12-22T17:00:00",
-      "end": null,
-      "label": "12/22 17:00",
-      "slot_key": "2026-12-22T17:00:00",
-      "available": true,
-      "room": null,
-      "reservation_id": null,
-      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F22&shop_id=230&start_time=17%3A00&deadline=2026-12-22+18%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
       "book_action": null,
       "book_method": "get",
       "book_payload": {},
@@ -1100,7 +1084,7 @@
   ],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-14T09:50:32",
+  "last_check": "2026-12-14T09:51:25",
   "last_action": "Holding Wed 12/16 15:00; 2 better open, best Tue 12/15 13:00",
   "last_error": null,
   "preferences": {
