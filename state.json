@@ -1,8 +1,8 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-19T08:11:13",
-  "run_started_at": "2026-12-19T07:20:58",
+  "updated_at": "2026-12-19T08:11:40",
+  "run_started_at": "2026-12-19T08:11:32",
   "run_seconds": 3000,
   "current": {
     "start": "2026-12-19T14:00:00",
@@ -1003,7 +1003,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-19T08:11:02",
+  "last_check": "2026-12-19T08:11:40",
   "last_action": "Holding Sat 12/19 14:00; nothing better (60 open)",
   "last_error": null,
   "preferences": {
@@ -1394,7 +1394,7 @@
   },
   "logs": [
     {
-      "ts": "2026-12-19T07:21:01",
+      "ts": "2026-12-19T08:11:35",
       "level": "info",
       "message": "Logged in to FitEasy"
     }
