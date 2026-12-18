@@ -5,8 +5,11 @@
   "shop_id": "230",
   "earliest_time": "00:00",
   "latest_time": "18:00",
-  "date_from": "2026-12-15",
-  "date_to": "2026-12-15",
+  "watch_dates": [
+    "2026-12-19"
+  ],
+  "date_from": null,
+  "date_to": null,
   "allowed_weekdays": [
     1
   ],
