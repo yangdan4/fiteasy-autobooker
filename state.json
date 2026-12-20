@@ -1,8 +1,8 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-20T22:02:15",
-  "run_started_at": "2026-12-20T21:12:12",
+  "updated_at": "2026-12-20T22:02:39",
+  "run_started_at": "2026-12-20T22:02:31",
   "run_seconds": 3000,
   "current": {
     "start": "2026-12-21T12:00:00",
@@ -891,9 +891,9 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-20T22:02:06",
+  "last_check": "2026-12-20T22:02:39",
   "last_action": "Holding Mon 12/21 12:00; nothing better (53 open)",
-  "last_error": "Bad preferences.json, using defaults: Server disconnected without sending a response.",
+  "last_error": null,
   "preferences": {
     "enabled": true,
     "mode": "notify",
@@ -1282,14 +1282,9 @@
   },
   "logs": [
     {
-      "ts": "2026-12-20T21:12:15",
+      "ts": "2026-12-20T22:02:34",
       "level": "info",
       "message": "Logged in to FitEasy"
-    },
-    {
-      "ts": "2026-12-20T21:19:19",
-      "level": "error",
-      "message": "Bad preferences.json, using defaults: Server disconnected without sending a response."
     }
   ]
 }
