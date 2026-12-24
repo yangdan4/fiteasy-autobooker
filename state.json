@@ -1,7 +1,7 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-24T14:41:03",
+  "updated_at": "2026-12-24T14:41:53",
   "run_started_at": "2026-12-24T14:27:34",
   "run_seconds": 3000,
   "current": {
@@ -40,14 +40,14 @@
   ],
   "detected": [
     {
-      "start": "2027-01-05T11:00:00",
+      "start": "2026-12-24T15:00:00",
       "end": null,
-      "label": "1/5 11:00",
-      "slot_key": "2027-01-05T11:00:00",
+      "label": "12/24 15:00",
+      "slot_key": "2026-12-24T15:00:00",
       "available": true,
       "room": null,
       "reservation_id": null,
-      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2027%2F01%2F05&shop_id=230&start_time=11%3A00&deadline=2027-01-05+12%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2026%2F12%2F24&shop_id=230&start_time=15%3A00&deadline=2026-12-24+16%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
       "book_action": null,
       "book_method": "get",
       "book_payload": {},
@@ -56,14 +56,14 @@
       "cancel_payload": {}
     },
     {
-      "start": "2027-01-05T12:00:00",
+      "start": "2027-01-05T11:00:00",
       "end": null,
-      "label": "1/5 12:00",
-      "slot_key": "2027-01-05T12:00:00",
+      "label": "1/5 11:00",
+      "slot_key": "2027-01-05T11:00:00",
       "available": true,
       "room": null,
       "reservation_id": null,
-      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2027%2F01%2F05&shop_id=230&start_time=12%3A00&deadline=2027-01-05+13%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
+      "book_url": "https://join.fiteasy.jp/mypage/sauna60-room/reservation?date=2027%2F01%2F05&shop_id=230&start_time=11%3A00&deadline=2027-01-05+12%3A00%3A00&rooms=%7B%2248%22%3A%22M-A%22%7D&select_minute_per_reservation=60",
       "book_action": null,
       "book_method": "get",
       "book_payload": {},
@@ -1099,7 +1099,7 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-24T14:41:03",
+  "last_check": "2026-12-24T14:41:53",
   "last_action": "Holding Fri 12/25 11:00; nothing better (66 open)",
   "last_error": null,
   "preferences": {
