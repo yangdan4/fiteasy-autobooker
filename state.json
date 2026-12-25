@@ -1,25 +1,10 @@
 {
   "logged_in": true,
   "running": true,
-  "updated_at": "2026-12-25T11:59:35",
+  "updated_at": "2026-12-25T12:00:26",
   "run_started_at": "2026-12-25T11:29:45",
   "run_seconds": 3000,
-  "current": {
-    "start": "2026-12-25T11:00:00",
-    "end": null,
-    "label": "12/25 11:00",
-    "slot_key": "res-845435",
-    "available": false,
-    "room": "M-A",
-    "reservation_id": "845435",
-    "book_url": null,
-    "book_action": null,
-    "book_method": "get",
-    "book_payload": {},
-    "cancel_action": "https://join.fiteasy.jp/mypage/sauna60-room/cancel/845435?date=2026%2F12%2F25&start_time=11%3A00&end_time=12%3A00&room=M-A&reservation_id=845435",
-    "cancel_method": "get",
-    "cancel_payload": {}
-  },
+  "current": null,
   "reservations": [
     {
       "start": "2026-12-25T11:00:00",
@@ -1147,8 +1132,8 @@
   "candidates": [],
   "locked": false,
   "snoozed_until": null,
-  "last_check": "2026-12-25T11:59:35",
-  "last_action": "Holding Fri 12/25 11:00; nothing better (69 open)",
+  "last_check": "2026-12-25T12:00:26",
+  "last_action": "Holding nothing; nothing better (69 open)",
   "last_error": null,
   "preferences": {
     "enabled": true,
